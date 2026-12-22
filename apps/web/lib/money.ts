@@ -1,0 +1,26 @@
+import { buildQuote, namedPages, type Analysis, type Quote, type QuoteSettings } from "@/lib/engine";
+import type { Project } from "@/lib/projects";
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+/** Whole days from today to the confirmed deadline, when there is one. */
+export function daysToDeadline(a: Analysis, today: Date): number | undefined {
+  const d = a.evaluation.byId["deadline.date"];
+  if (!d || d.state !== "confirmed" || !d.value || !/^\d{4}-\d{2}-\d{2}$/.test(d.value)) return undefined;
+  return Math.round((Date.parse(d.value + "T00:00:00") - Date.parse(isoDay(today) + "T00:00:00")) / 86_400_000);
+}
+
+/** The quote for a project, from what the client confirmed and the numbers the user set. */
+export function quoteFor(p: Project, a: Analysis, settings: QuoteSettings, today: Date): Quote {
+  return buildQuote(a.evaluation, {
+    settings,
+    pages: p.quote?.pages,
+    revisionRounds: p.quote?.revisionRounds,
+    hoursOverride: p.quote?.hoursOverride,
+    daysToDeadline: daysToDeadline(a, today),
+  });
+}
+
+export { namedPages };

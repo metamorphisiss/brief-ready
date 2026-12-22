@@ -1,0 +1,45 @@
+"use client";
+
+import { Button } from "@/components/ui/Button";
+import { Card, MonoLabel } from "@/components/ui/Card";
+import { DEFAULT_QUOTE_SETTINGS, type QuoteSettings } from "@/lib/engine";
+import { setPrefs, usePrefs } from "@/lib/prefs";
+
+const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number }[] = [
+  { key: "pageRate", label: "Price per page (₹)", hint: "Each page the client named." },
+  { key: "hourlyRate", label: "Hourly rate (₹)", hint: "Times the hours for each confirmed feature." },
+  { key: "revisionFee", label: "Extra revision round (₹)", hint: "For each round beyond the included ones." },
+  { key: "includedRevisions", label: "Revision rounds included", hint: "Free rounds in every quote." },
+  { key: "rushFactor", label: "Rush fee (0.25 = 25%)", hint: "Added when the deadline is close.", step: 0.05 },
+  { key: "rushThresholdDays", label: "Rush if fewer than (days)", hint: "Days from today to the deadline." },
+  { key: "taxPct", label: "Tax (%)", hint: "Added on top. Leave at 0 if you do not charge it." },
+  { key: "depositPct", label: "Deposit (%)", hint: "Paid up front. The rest is due on delivery." },
+];
+
+/** The numbers behind every quote. Starting values are placeholders, not advice on what to charge. */
+export function QuoteSettingsCard() {
+  const { quote } = usePrefs();
+  return (
+    <Card tone="cantaloupe" className="flex flex-col gap-4">
+      <MonoLabel tone="cantaloupe">Quote defaults</MonoLabel>
+      <p className="max-w-2xl text-[15px]">These start as placeholder numbers. Set your own rates. Every quote shows its working, so the client can see where a price comes from.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {FIELDS.map((f) => (
+          <label key={f.key} className="flex flex-col gap-1 text-[15px] font-semibold">
+            {f.label}
+            <input
+              type="number"
+              min={0}
+              step={f.step ?? 1}
+              value={quote[f.key]}
+              onChange={(e) => setPrefs({ quote: { ...quote, [f.key]: Math.max(0, Number(e.target.value) || 0) } })}
+              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px] font-normal"
+            />
+            <span className="text-[13px] font-normal text-mute">{f.hint}</span>
+          </label>
+        ))}
+      </div>
+      <Button variant="outline" size="sm" className="self-start" onClick={() => setPrefs({ quote: DEFAULT_QUOTE_SETTINGS })}>Reset to the starting numbers</Button>
+    </Card>
+  );
+}

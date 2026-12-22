@@ -1,0 +1,11 @@
+{
+  "name": "briefready",
+  "private": true,
+  "description": "Never let an assumption pass as a requirement.",
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "lint": "npm --prefix apps/web run lint",
+    "typecheck": "npm --prefix apps/web exec -- tsc --noEmit"
+  }
+}

@@ -1,0 +1,28 @@
+import { Rail } from "@/components/shell/Rail";
+import { TopBar } from "@/components/shell/TopBar";
+import { ToastProvider } from "@/components/ui/Toast";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
+
+  const me = user
+    ? {
+        email: user.email ?? "",
+        name: typeof user.user_metadata?.name === "string" ? user.user_metadata.name : undefined,
+      }
+    : null;
+
+  return (
+    <ToastProvider>
+      <Rail />
+      <div className="min-h-dvh overflow-x-clip pb-[84px] md:pb-0">
+        <TopBar user={me} />
+        <main className="page-x w-full py-6">{children}</main>
+      </div>
+    </ToastProvider>
+  );
+}

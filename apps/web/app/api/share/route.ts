@@ -1,0 +1,48 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { DEFAULT_EXPIRY_DAYS, MAX_SHARE_QUESTIONS } from "@/lib/engine";
+import { createShare, isOwner, lookup, revoke } from "@/lib/share/server";
+
+export const runtime = "nodejs";
+
+const Question = z.object({
+  id: z.string().max(20),
+  nodeId: z.string().max(60),
+  label: z.string().max(120),
+  topic: z.string().max(20),
+  text: z.string().max(400),
+});
+
+const Body = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("create"),
+    questions: z.array(Question).min(1).max(MAX_SHARE_QUESTIONS),
+    fromName: z.string().max(60).default(""),
+    expiryDays: z.number().int().min(1).max(60).default(DEFAULT_EXPIRY_DAYS),
+  }),
+  z.object({ action: z.literal("revoke"), token: z.string().max(64), ownerKey: z.string().max(64) }),
+  z.object({ action: z.literal("poll"), token: z.string().max(64), ownerKey: z.string().max(64) }),
+]);
+
+/** Owner side of share links: create, revoke, and poll for answers (the owner key proves it is the creator). */
+export async function POST(req: NextRequest) {
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ ok: false, reason: "bad_request" }, { status: 400 });
+  const b = parsed.data;
+
+  if (b.action === "create") {
+    const r = createShare({ questions: b.questions as never, fromName: b.fromName, expiryDays: b.expiryDays });
+    return NextResponse.json({ ok: true, ...r });
+  }
+
+  const found = lookup(b.token);
+  const rec = found.status === "ok" ? found.share : null;
+  if (!rec) return NextResponse.json({ ok: false, reason: found.status });
+  if (!isOwner(rec, b.ownerKey)) return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
+
+  if (b.action === "revoke") {
+    revoke(b.token);
+    return NextResponse.json({ ok: true });
+  }
+  return NextResponse.json({ ok: true, submissions: rec.submissions });
+}

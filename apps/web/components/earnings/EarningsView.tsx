@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { InsightsCard } from "@/components/settings/InsightsCard";
+import { Card, MonoLabel } from "@/components/ui/Card";
+import CountUp from "@/components/reactbits/CountUp";
+import { earningsFor } from "@/lib/earnings";
+import { inr } from "@/lib/money";
+import { usePrefs } from "@/lib/prefs";
+import { useProjects } from "@/lib/projects";
+import { cn } from "@/lib/cn";
+
+function Big({ label, value, tone }: { label: string; value: number; tone: "plain" | "lavender" | "cantaloupe" | "watermelon" }) {
+  return (
+    <Card tone={tone} className="flex flex-col gap-2">
+      <MonoLabel tone={tone === "plain" ? undefined : tone}>{label}</MonoLabel>
+      <p className="font-display text-[clamp(30px,3.4vw,46px)] leading-none font-bold tracking-tight">
+        <CountUp key={value} to={value} from={0} duration={0.9} trigger="load" prefix="₹" separator="," />
+      </p>
+    </Card>
+  );
+}
+
+const monthName = (key: string) => new Date(key + "-01T00:00:00").toLocaleDateString("en-IN", { month: "short" });
+
+/** Money, simply: what you earned, what is waiting, what is late. Everything comes from payment-plan rows. */
+export function EarningsView() {
+  const projects = useProjects();
+  const prefs = usePrefs();
+  const today = useMemo(() => new Date(), []);
+  const e = useMemo(() => (projects ? earningsFor(projects, prefs.quote, today) : null), [projects, prefs.quote, today]);
+  if (!e) return null;
+
+  const max = Math.max(1, ...e.monthly.map((m) => m.amount));
+  const empty = e.rows.every((r) => r.total === 0);
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <div>
+        <MonoLabel tone="cantaloupe">Earnings</MonoLabel>
+        <h1 className="mt-2 font-display text-4xl font-bold tracking-[-0.04em] md:text-5xl">Earnings</h1>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Big label="Earned" value={e.earned} tone="lavender" />
+        <Big label="Waiting" value={e.outstanding} tone="plain" />
+        <Big label="Money at risk" value={e.atRisk} tone={e.atRisk > 0 ? "watermelon" : "plain"} />
+        <Big label="Due this week" value={e.dueThisWeek} tone="cantaloupe" />
+      </div>
+
+      <Card className="flex flex-col gap-4">
+        <MonoLabel>Last 12 months</MonoLabel>
+        <ol className="flex h-44 items-end gap-2" aria-label="Money received each month">
+          {e.monthly.map((m) => (
+            <li key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${monthName(m.month)}: ${inr(m.amount)}`}>
+              <span className="text-[12px] text-mute">{m.amount ? inr(m.amount) : ""}</span>
+              <span className={cn("w-full rounded-t-md", m.amount ? "bg-ink" : "bg-ink/10")} style={{ height: `${m.amount ? Math.max(6, (m.amount / max) * 100) : 4}%` }} />
+              <span className="font-mono text-[12px] text-mute">{monthName(m.month)}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <MonoLabel>By project</MonoLabel>
+        {empty ? (
+          <p className="text-[16px] text-mute">
+            No money yet. Open a project, build its quote, and press <b className="text-ink">Accept quote</b>. The payment plan it creates is what fills this page. <Link href="/home" className="font-semibold text-ink underline underline-offset-4">Go to Home</Link>
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[16px]">
+              <thead>
+                <tr className="mono-label"><th className="py-2 font-medium">Project</th><th className="py-2 font-medium">Stage</th><th className="py-2 text-right font-medium">Total</th><th className="py-2 text-right font-medium">Paid</th><th className="py-2 text-right font-medium">Waiting</th><th className="py-2 text-right font-medium">Overdue</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {e.rows.filter((r) => r.total > 0).map((r) => (
+                  <tr key={r.id}>
+                    <td className="py-3 pr-3"><Link href={`/p/${r.id}`} className="font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{r.name}</Link><span className="block text-[14px] text-mute">{r.clientName}</span></td>
+                    <td className="py-3 pr-3 capitalize">{r.stage}</td>
+                    <td className="py-3 text-right">{inr(r.total)}</td>
+                    <td className="py-3 text-right">{inr(r.paid)}</td>
+                    <td className="py-3 text-right">{inr(r.outstanding)}</td>
+                    <td className={cn("py-3 text-right", r.overdue > 0 && "font-semibold text-watermelon-text")}>{r.overdue ? inr(r.overdue) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <InsightsCard />
+    </div>
+  );
+}

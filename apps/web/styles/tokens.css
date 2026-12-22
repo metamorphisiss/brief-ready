@@ -1,0 +1,55 @@
+/* The ONLY place hex codes live.
+ * Palette (from the landing page the user chose): deep teal, cream, orange, mint, yellow, salmon.
+ * Token names are kept from the first palette so components did not change:
+ *   lavender = mint (Confirmed, "New"), lemon = yellow (Unclear), cantaloupe = salmon (Changed, warm fills),
+ *   watermelon = orange (primary button, Conflict, urgent). */
+:root {
+  /* brights */
+  --lavender: #8fe3b7; /* mint: Confirmed, brand highlight, "New" */
+  --lemon: #f3c94b; /* yellow: Unclear, highlighter, sparkles */
+  --cantaloupe: #ffa98b; /* salmon: Changed, warm fills */
+  --watermelon: #ff5c2e; /* orange: primary button, Conflict, urgent */
+
+  /* neutrals */
+  --ink: #0d2a28; /* deep teal: dark base, all text on light surfaces */
+  --ink-2: #143a36; /* raised dark surfaces */
+  --ink-3: #1f4f49; /* borders and hover on dark */
+  --paper: #f3eedd; /* app background (light areas) */
+  --card: #fbf8ee; /* cards on paper */
+  --mute: #4c5f59; /* secondary text on paper */
+  --line: rgba(13, 42, 40, 0.14);
+  --on-dark: #eee8d6; /* text on ink */
+  --on-dark-mute: #a9b8ae;
+
+  /* text-safe accents on light surfaces (the brights are too pale for small text) */
+  --lavender-text: #17704a;
+  --watermelon-text: #b8350f;
+
+  /* chips (light surfaces) */
+  --chip-confirmed-bg: #b7ecd0;
+  --chip-confirmed-fg: #0b4a30;
+  --chip-unclear-bg: var(--lemon);
+  --chip-unclear-fg: var(--ink);
+  --chip-conflict-bg: var(--watermelon);
+  --chip-conflict-fg: var(--ink);
+  --chip-changed-bg: var(--cantaloupe);
+  --chip-changed-fg: var(--ink);
+  --chip-new-bg: var(--lavender);
+  --chip-new-fg: var(--ink);
+}
+
+/* Landing page scheme (dark teal and orange), sampled from the page the user chose. Only the public landing uses it. */
+:root {
+  --land-bg: #0d2a28;
+  --land-card: #143a36;
+  --land-card-2: #1a4640;
+  --land-cream: #eee8d6;
+  --land-orange: #ff5c2e;
+  --land-mint: #8fe3b7;
+  --land-yellow: #f3c94b;
+  --land-salmon: #ffa98b;
+  --land-mute: #a9b8ae;
+  --land-grey: #c9c4b5;
+  --land-shadow: #a44b2f;
+  --land-line: rgba(238, 232, 214, 0.18);
+}

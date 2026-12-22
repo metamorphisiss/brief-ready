@@ -1,0 +1,230 @@
+BriefReady
+Features, layout and design reference
+Never let an assumption pass as a requirement.
+This document lists every feature we have decided on, where each one sits in the product, and the design direction. It is the source for the build prompt. Every feature carries a round tag so the problem statement’s scoring is respected: the core workflow first, the three named improvements next, the extended features last.
+[Heading1] 1. What we are building
+A web app where a freelancer or small team pastes a client’s messages and gets an organised project: what the client confirmed (with their exact words), what is unclear, and what is missing. From there the app drafts short questions to send back, tracks the replies as versions, and keeps the deadline, payment, look, features, assets and hosting for each project in one place.
+It does not build the website. It sorts out what was asked, so nobody guesses. Its job is to reduce clutter and make the freelancer more efficient, so the interface favours clarity and speed over decoration.
+Round tag
+Meaning
+Core
+Required by the problem statement or needed for the core workflow to run end to end. Built first (Round 2).
+Improvement
+One of the three improvements we named. Started in Round 2, finished in Round 3.
+Round 3
+Extended features. Built after the core and the improvements are reliable.
+Stretch
+Only if time remains.
+[Heading1] 2. App map
+Place
+What lives there
+Round
+Landing page
+Public page that explains the features, how it works and privacy, with a sign-up button. It should feel striking and polished.
+Round 3
+Sign-up and setup
+Account through Supabase. A short setup asks for your name (used to sign messages), base rate, deposit percentage, rush surcharge and how much room you leave to negotiate. The rates feed the quote generator.
+Core (account), Round 3 (rates)
+Home
+Folders for recent projects (70%), calendar and agenda (30%), and the New project button. See section 5.
+Core (folders), Round 3 (calendar)
+New project
+Choose New quote or New project, then paste anything. A review screen shows what was found before the project is created.
+Core
+Project
+Six tabs: Overview, Features, Messages, Assets, Hosting and domain, History. See section 6.
+Core
+Earnings
+Total earned, monthly bars, this month against last month, money pending. A small card shows the vague words that cost you the most questions.
+Round 3
+Settings
+Profile and rates, message tone, AI mode, export and delete data.
+Core
+Client page
+A public link with no login, designed for a phone. The client answers questions, reacts to inspiration, confirms a summary and uploads assets.
+Improvement
+[Heading1] 3. Core features
+[Heading2] 3.1 The paste box
+One input that works everywhere. It is pinned to the bottom of every project tab and is also the first step of New project.
+[ListParagraph] What you can paste: a client reply, a whole email thread, a whole WhatsApp chat (copy several messages at once), your own notes, or notes from a call. Call notes are typed or pasted text, with no recording or audio.
+[ListParagraph] Source guess: the app guesses whether it is a client message, your notes or call notes, and a single tap fixes it.
+[ListParagraph] Preview first: a “what I found” card shows new and changed points. You accept it, and it becomes a new version.
+[ListParagraph] The plus button: uploads asset files (logo, photos, documents) into an Assets folder. Screenshots of conversations are not read; that waits for Round 3 at best.
+[ListParagraph] Pasting on Home: the app asks which project, and guesses from the client’s name.
+[Heading2] 3.2 Cleaning and privacy
+[ListParagraph] Cleaning (plain rules, no AI): split the paste into messages using sender and time where present. Drop greetings and sign-offs, “ok thanks”, emojis, email signatures and disclaimers, “sent from my phone”, WhatsApp media and encryption lines, and old quoted reply text. The analysis sees only the cleaned text, which also keeps AI input small. The original paste is stored untouched so quotes can highlight the real words.
+[ListParagraph] Masking: phone numbers, email addresses, card and account numbers, IDs and names become tokens such as [PHONE_1] before anything reaches an AI. Amounts, dates and page counts are not hidden from our own rules, because they are the requirements. Rules read them locally. If the AI needs them they are swapped for tokens such as [AMOUNT_1] and restored afterwards.
+[Heading2] 3.3 Reading the request
+Feature
+What it does
+Round
+Original beside review
+Pasted text on one side, brief on the other. Clicking a point highlights the exact words in the original. Clicking words shows which points they fed.
+Core
+Status labels
+Confirmed, Unclear, Missing or Not applicable. Confirmed and Unclear points cite the client’s phrase.
+Core
+Decision trees
+A data file per project type (e-commerce and informational at launch). Every node is settled by five questions in order: was it mentioned, was it ruled out, is the quote in the original text, is the quote a specific answer, is the parent settled. The first “no” decides. A child cannot be Confirmed while its parent is open.
+Core
+Vague-word flags
+Word lists flag “modern”, “simple”, “ASAP”, fuzzy amounts and negation.
+Core
+Rules, one AI call, code check
+Rules do most of the work. One optional AI call handles only what rules could not settle, and returns schema-checked JSON at temperature 0. A validator checks every quote exists in the original; if not, the point becomes Unclear. Code overrules the AI. If the AI is down, rules still work and a banner says so.
+Core
+Editable brief and checklist
+Built from Confirmed details only. Unresolved fields read “To be confirmed”. Every field is editable and copyable.
+Core
+Readiness count
+“5 of 8 settled”, counted by code and never by AI.
+Core
+Versions
+Every paste makes a new version. Each card has a dropdown of what the client said before, with dates and exact words. A later contradiction is marked Conflict.
+Core
+[Heading2] 3.4 Keeping the AI cheap
+[ListParagraph] One call per paste, and only for unresolved nodes, not the whole tree.
+[ListParagraph] Cache results by a hash of the cleaned text, so the same request never costs twice.
+[ListParagraph] Use the smallest model that works. Send only the new reply and the affected nodes when a reply comes in.
+[ListParagraph] If a rate limit is hit, show the rules result at once with an “AI check pending” label and retry in the background.
+[ListParagraph] One switch for the AI source: hosted free tier, your own key, or a local model. Hosted ships first; the local model is a stretch.
+[Heading1] 4. Questions and messages
+Messages are split by topic, so you can ask about payment alone, then features, then the rest. They are string templates with your name filled in, so they cost no AI.
+[ListParagraph] Topics: Payment, Features, Look, Assets, Hosting, Deadline, and Meet. Each chip shows how many questions are still open. Tick up to three topics to combine them.
+[ListParagraph] Length rule: at most 3 questions in a WhatsApp or Slack message, and up to 5 as a numbered list in an email. Order by what blocks the quote: pages and features, then deadline, then budget, then the rest. Phrase each as a quick choice, for example “Pages: 1, 2–5 or 6+?”. Whatever is left shows as “2 more go in the next message”.
+[ListParagraph] Start with what we understood, so the client sees progress: “So far: restaurant site, order form, live by 15 Jan.”
+[ListParagraph] Channels: WhatsApp and Slack share one chat-style text (Slack only changes bold markup). Email has a subject, greeting, numbered list and sign-off. WhatsApp opens with a prefilled link. Email opens a prefilled message, with Copy as the fallback for long text. Slack is Copy only. No platform APIs are used.
+[ListParagraph] Meet: one more chip in the same panel, not a separate block. Picking it adds a slim row of up to three time slots (30 minutes) and the same draft box updates. It can be combined with a topic, such as payment plus “can we hop on a quick call?”. When the client picks a slot you tap it and it goes on the calendar.
+[ListParagraph] Follow-ups: a reply that is overdue turns into a follow-up with a draft message ready to copy.
+[ListParagraph] Confirmation: a “here is what I understood, please confirm” message the client can answer.
+[Heading1] 5. Home page
+Folders take about 70% of the width and a calendar column about 30%. A thin money strip sits on top. On mobile the agenda list comes first, then the folders, and the month grid becomes a collapsible strip.
+  <<IMAGE media/image1.png>>
+Home: folders (70%), calendar and agenda (30%), and the money strip.
+[ListParagraph] Folders: each shows the client, project type, stage, readiness bar, open questions and the next date. Folders needing attention come first, and “recent” is a filter. Stage filters are Quote, Active, Delivered, Paid.
+[ListParagraph] Money strip: waiting on replies, due this week, and open questions across projects. It is a plain sum of data we already hold.
+[ListParagraph] Calendar: a compact month grid with dots, with an agenda below split into Overdue, Today and This week. Four kinds of date: submit, awaiting reply, follow-up, payment due. Dates are created by hand, from the payment plan, from “expect a reply by” when you copy questions, and from deadlines the rules spot in the text. A date that passes becomes an overdue follow-up.
+[ListParagraph] Reminders: shown inside the app only. There are no push notifications, browser notifications or calendar exports for now.
+[Heading1] 6. Project page
+Overview is the cockpit and shows summaries. Detail lives in the other tabs. The paste box is pinned at the bottom of every tab.
+  <<IMAGE media/image2.png>>
+Overview: stage bar and readiness, core cards, expandable Look and features, the Ask about panel, and the pinned paste box.
+Tab
+What it holds
+Overview
+Stage bar (Quote, Active, Delivered, Paid) and the readiness bar. Cards for Deadline, Payment and a Hosting and domain summary. A Look card that expands in place into colours, vibe, fonts, logo, layout and references. The expandable pages and features list. The Ask about panel. Coming up. When the stage is Quote, a quote card appears here.
+Features
+The full expandable tree. Each page or feature opens into its sub-points, each with a status chip and the client’s exact quote. The features doc sits here: one document with the deadline, payment, look, pages, features and open questions, built from the current brief, copyable as text or Markdown. “Copy as a prompt for an AI builder” is a stretch button.
+Messages
+A log per topic with drafted, sent and waiting-for-reply status. Follow-up drafts. The confirmation message. Meet requests.
+Assets
+Folders (Logo, Photos, Menu and copy, Brand colours, Quotes and contract, and your own). A “still needed from client” list with a button to copy the request. The inspiration board.
+Hosting and domain
+Its own tab because it is crucial. Domain name, who owns it, registrar and who pays. Hosting platform, which account it is deployed to, and who pays. DNS access. A launch checklist and a handover checklist (transfer the project, share logins, confirm the site is live). A Hosting topic in Messages. A summary card on Overview opens this tab.
+History
+The project-wide list of what changed between versions. The original conversation as a dated timeline. Scope lock and the assumption ledger (Round 3).
+[Heading2] Assets and the features doc
+  <<IMAGE media/image3.png>>
+Assets tab: folders with request status, the copyable features doc, and the inspiration board.
+[ListParagraph] Folders: each shows Received, Asked or Not asked. Files are stored in Supabase Storage. The plus button picks a folder, guessing from the file type and name.
+[ListParagraph] Still needed from client: worked out from what is Missing in the project. Asking for assets is just another message topic.
+[ListParagraph] Inspiration board: ready-made wireframe layouts and colour palettes, plus links you add. The client taps Liked or Not sure on the share page, and the answers fill the Look card. It is a small library we make ourselves (about 8 layouts and 6 palettes to start), with no AI.
+[Heading1] 7. The three improvements we named
+Rounds 2 and 3 are scored on these as named, so they are listed exactly and kept small enough to finish. Final wording must match the Round 1 deck.
+Improvement
+Round 2 delivers
+Round 3 finishes
+Visible change history
+Each paste makes a version. Cards show New, Changed, Conflict or Removed and the earlier wording with its date.
+A project-wide change list, highlighted differences on every tab, and clearer conflict handling.
+Share-and-answer link
+A public link where the client answers your open questions on their phone, and the answers update the brief.
+Asset upload, inspiration reactions and the “confirm what I understood” step through the same link.
+Vagueness insights
+A count of which vague words led to the most questions in a project.
+Across all your projects: which gaps your clients leave most often.
+[Heading1] 8. Extended features (Round 3)
+Feature
+What it does
+Round
+Quote generator
+No AI. Setup asks for your base rate (per page or per project), currency, rush surcharge, revisions included, deposit percentage and negotiation room. Price = base fee + pages times the per-page rate + add-ons for things like login or payments, with a rush multiplier when the deadline is tight. It shows a range from your minimum to your ask. Any input still Unclear is marked “assumed”, and a risk label such as “3 assumptions, medium risk” appears. It drafts the quote message with the payment plan. It is a suggestion and you approve it.
+Round 3
+Quote to project
+A quote is a project in the Quote stage. One click moves it to Active with everything intact. The data model has one project type with four stages.
+Round 3
+Payment plan
+Deposit and milestones inside the Payment card. They feed the calendar and the earnings page.
+Round 3
+Earnings page
+Total earned, a monthly bar chart, this month against last month and money pending. An optional “expected” line from open quotes.
+Round 3
+Home calendar
+As described in section 5.
+Round 3
+Money strip
+Waiting on replies, due this week, open questions.
+Round 3
+Inspiration board and assets
+As described in section 6.
+Round 3
+Scope lock
+Freeze a version as a snapshot. A new client message is checked against it and flagged as new work.
+Round 3
+Assumption ledger
+If you proceed on something still Unclear, the app records “I assumed X on date Y”.
+Round 3
+Scope-creep reply
+When a message is flagged as new work, draft a polite reply with the add-on price from the quote formula.
+Round 3
+Local AI
+Run the AI step on your own machine, through Ollama or an in-browser model. Nothing leaves the device. Weaker models are safe because the validator rejects any quote not in the original text.
+Stretch
+Hinglish word lists
+Vague-term and date lists for Hinglish messages.
+Stretch
+Screenshot reading
+Reading conversation screenshots.
+Stretch
+Builder prompt export
+Copy the finished brief as a prompt for an AI website builder.
+Stretch
+[Heading1] 9. Accounts, data and privacy
+[ListParagraph] Accounts and storage use Supabase: login, a database, and file storage for assets.
+[ListParagraph] Row-level security so each user sees only their own projects.
+[ListParagraph] Only masked text goes to any AI. Original messages are stored in the user’s own account and removed when the project is deleted. Export and delete are in Settings.
+[ListParagraph] Nothing is ever sent to a client automatically. A person approves every message and the final brief.
+[ListParagraph] The Round 1 deck says “no accounts” and “nothing stored on a server”. That wording must be updated to: masked text only goes to the AI; projects are stored in your own account and deleted when you delete them.
+[ListParagraph] Free Supabase projects can pause when idle. Wake it before any demo.
+[ListParagraph] The Round 2 core must work without depending on accounts, so the main workflow is never blocked by login problems.
+[Heading1] 10. Design direction
+This is an organisation and efficiency tool. Design means functional first: everything findable in two clicks, status readable at a glance, nothing decorative that slows a phone.
+[ListParagraph] Status system: Confirmed is green, Unclear is amber, Missing is grey with a dashed outline, Not applicable is slate. Red is used only for cost or assumptions. The same chips appear everywhere.
+[ListParagraph] Layout: white cards on a soft background, generous spacing, one primary action per view. Expand in place instead of opening new pages wherever possible.
+[ListParagraph] Brand: navy and purple to match the deck, with plain sans-serif type. Text is never smaller than 13 px in the app.
+[ListParagraph] Responsive: desktop and laptop use the two-column layouts shown. On mobile every project tab becomes one column, the Ask about panel comes before the cards, and the paste box stays pinned above the bottom edge. The client page is designed phone-first.
+[ListParagraph] Motion: light and purposeful, such as a folder zooming into its project and accordions opening. Respect “reduce motion”. Nothing may slow a mid-range phone.
+[ListParagraph] Accessibility: full keyboard use, visible focus, status never shown by colour alone, and readable contrast.
+[ListParagraph] Landing page: the one place to be bold. A hero that shows paste turning into a brief, a features section, a how-it-works strip, a privacy section and a clear sign-up call to action. Detailed direction comes with the build prompt.
+[ListParagraph] React Bits components: to be chosen from the list the team is collecting. Each one is matched to a job, for example a folder or stack for project cards, an accordion for features, an animated list for questions, and a counter for readiness.
+[Heading1] 11. Responsible design
+[ListParagraph] Privacy: personal details are masked before any AI call. Nothing is logged beyond the user’s own account data.
+[ListParagraph] Security: row-level access, no passwords stored by us, the AI step is optional and its output must pass the code check.
+[ListParagraph] Human oversight: every field is editable and nothing is sent automatically.
+[ListParagraph] Honest limits: finite word lists, two project types at launch, and the AI can still misread. Unknown stays unknown.
+[Heading1] 12. Suggested build order
+Stage
+What gets built
+Round 2, first
+Paste box, cleaning and masking, decision trees for two project types, rules engine, validator, original beside review, brief and checklist with “To be confirmed”, readiness, questions list, copy and edit.
+Round 2, next
+Project page with tabs, versions and the history dropdown, message drafts by topic, home folders, accounts and storage. First cut of the three improvements.
+Round 3
+Finish the three improvements. Calendar, quote generator, payment plan, earnings, assets and inspiration, hosting tab, scope lock, assumption ledger, scope-creep reply, landing page polish.
+Stretch
+Local AI, Hinglish, screenshot reading, builder prompt export.
+[Heading1] 13. Still to decide
+[ListParagraph] The list of React Bits components, and the job of each.
+[ListParagraph] Which AI model and provider the hosted option uses.
+[ListParagraph] Team roles, names and dates for the development plan. These are still placeholders in the deck.
+[ListParagraph] Whether the Round 1 deck’s browser-only wording is changed to match the Supabase plan.

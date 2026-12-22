@@ -1,0 +1,23 @@
+{
+  "name": "@briefready/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "Pure TypeScript engine: clean, mask, rules, decision trees, quote validator, readiness. No framework imports. Runs in the browser and, for share-link answers, on the server.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "eval": "vite-node eval/run.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vite-node": "^3.0.0",
+    "vitest": "^3.0.0"
+  }
+}

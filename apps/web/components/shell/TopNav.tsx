@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import { ChartIcon, HomeIcon, PlusIcon, SettingsIcon } from "@/components/ui/icons";
+
+const items = [
+  { href: "/home", label: "Home", Icon: HomeIcon },
+  { href: "/earnings", label: "Earnings", Icon: ChartIcon },
+  { href: "/settings", label: "Settings", Icon: SettingsIcon },
+];
+
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+/** Centred pill navigation, as in the layout reference. Hidden on phones, where the bottom tab bar takes over. */
+export function TopNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="hidden items-center gap-2 md:flex">
+      {items.map(({ href, label, Icon }) => {
+        const active = isActive(pathname, href) || (href === "/home" && pathname.startsWith("/p/"));
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[16px] font-semibold transition-colors",
+              active ? "border-ink bg-ink text-on-dark" : "border-ink/25 bg-card hover:border-ink hover:bg-white",
+            )}
+          >
+            <Icon width={20} height={20} />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function NewProjectPill() {
+  return (
+    <Link
+      href="/new"
+      className="hidden min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-semibold text-on-dark transition-colors hover:bg-ink-2 md:inline-flex"
+    >
+      <PlusIcon width={18} height={18} />
+      New project
+    </Link>
+  );
+}

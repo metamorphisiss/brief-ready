@@ -1,0 +1,238 @@
+"use client";
+
+import { useState } from "react";
+import { Card, MonoLabel, type Tone } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { formatValue, type Analysis, type NodeResult } from "@/lib/engine";
+import { cn } from "@/lib/cn";
+import { AiTag, usePulse } from "./aiContext";
+
+const stateToChip = (s: NodeResult["state"]) => s;
+
+/** What the client actually said, or what is still needed. */
+function Answer({ n }: { n: NodeResult }) {
+  if (n.state === "confirmed") return <span className="font-semibold">{n.value ? formatValue(n.value) : `“${n.evidence?.quote}”`}</span>;
+  if (n.state === "ruled_out") return <span className="font-semibold">Not needed</span>;
+  if (n.state === "unclear") return <span className="text-mute">“{n.evidence?.quote}”</span>;
+  return <span className="text-mute">Not mentioned yet</span>;
+}
+
+function Settle({ n }: { n: NodeResult }) {
+  if (n.state === "confirmed" || n.state === "ruled_out") return null;
+  return (
+    <p className="mt-1 text-[15px] text-mute">
+      <b className="text-ink">To settle:</b> {n.ask.short}
+    </p>
+  );
+}
+
+const rowClass = (on: boolean, pulse = "") =>
+  cn("-mx-3 rounded-btn border p-3 text-left transition-colors", on ? "border-ink bg-white/80" : "border-transparent hover:border-ink/30 hover:bg-white/40", pulse);
+
+const valueClass = (n: NodeResult) =>
+  n.state === "missing" ? "mt-1 text-[17px] font-medium text-mute" : "mt-1 font-display text-[22px] leading-tight font-bold tracking-tight";
+
+function SummaryRow({ n, on, onSelect }: { n: NodeResult; on: boolean; onSelect: (id: string) => void }) {
+  const pulse = usePulse(n.id);
+  return (
+    <button type="button" onClick={() => onSelect(n.id)} aria-pressed={on} className={cn(rowClass(on, pulse), "flex flex-1 flex-col")}>
+      <div className="flex w-full flex-wrap items-center justify-between gap-2">
+        <span className="text-[15px] font-semibold">{n.label}</span>
+        <span className="flex items-center gap-1.5">
+          <AiTag n={n} />
+          <Chip status={stateToChip(n.state)} />
+        </span>
+      </div>
+      <div className={valueClass(n)}>
+        <Answer n={n} />
+      </div>
+      {n.note && n.state !== "confirmed" && n.state !== "missing" ? <p className="mt-1 text-[14px] text-mute">{n.note}</p> : null}
+      <div className="mt-auto w-full pt-2">
+        <Settle n={n} />
+      </div>
+    </button>
+  );
+}
+
+export function SummaryCard({
+  title,
+  tone,
+  nodes,
+  selectedId,
+  onSelect,
+}: {
+  title: string;
+  tone: Tone;
+  nodes: NodeResult[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <Card tone={tone} className="flex h-full flex-col gap-3">
+      <MonoLabel tone={tone}>{title}</MonoLabel>
+      <div className="flex flex-1 flex-col gap-1">
+        {nodes.map((n) => (
+          <SummaryRow key={n.id} n={n} on={selectedId === n.id} onSelect={onSelect} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }: { n: NodeResult; open: boolean; selected: boolean; onToggle: () => void; onSelect: () => void; who?: (messageId: string) => string; onShowOriginal?: () => void }) {
+  const pulse = usePulse(n.id);
+  return (
+    <li className={cn("rounded-btn border", selected ? "border-ink bg-white" : "border-ink/15 bg-white/60", pulse)}>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onSelect} className="flex min-h-12 flex-1 flex-wrap items-center justify-between gap-2 px-3 py-2 text-left" aria-pressed={selected}>
+          <span className="font-semibold">{n.label}</span>
+          <span className="flex items-center gap-2">
+            {n.value ? <span className="text-[15px] font-semibold">{formatValue(n.value)}</span> : null}
+            <AiTag n={n} />
+            <Chip status={stateToChip(n.state)} />
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={`${open ? "Hide" : "Show"} details for ${n.label}`}
+          className="grid size-12 shrink-0 place-items-center rounded-btn hover:bg-ink/5"
+        >
+          <span className={cn("text-xl transition-transform", open && "rotate-90")}>›</span>
+        </button>
+      </div>
+      {open ? (
+        <div className="border-t border-line px-3 py-3 text-[15px]">
+          {n.evidences.length ? (
+            <ul className="flex flex-col gap-1">
+              {n.evidences.map((e, i) => (
+                <li key={e.start}>
+                  {n.evidences.length > 1 ? <b className="mr-1">{["①", "②", "③", "④"][i] ?? i + 1}</b> : null}
+                  <span className="rounded-sm bg-paper px-1">“{e.quote}”</span>{who ? <span className="text-mute"> · {who(e.messageId)}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-mute">Not mentioned yet.</p>
+          )}
+          {n.note ? <p className="mt-2 text-mute">{n.note}</p> : null}
+          {n.vagueHits.length ? (
+            <p className="mt-2 flex flex-wrap gap-2">
+              {n.vagueHits.map((h) => (
+                <span key={h.start} className="rounded-chip bg-lemon px-2 py-0.5 text-[13px] font-semibold" title={h.fix}>
+                  {h.term} · {h.category}
+                </span>
+              ))}
+            </p>
+          ) : null}
+          <Settle n={n} />
+          {onShowOriginal && n.evidences.length ? (
+            <button type="button" onClick={() => { onSelect(); onShowOriginal(); }} className="mt-2 min-h-9 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+              Show in the original conversation
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+export function PointsList({
+  title,
+  nodes,
+  selectedId,
+  onSelect,
+  who,
+  onShowOriginal,
+}: {
+  title: string;
+  nodes: NodeResult[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  who?: (messageId: string) => string;
+  onShowOriginal?: () => void;
+}) {
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  // blocking points always show; optional ones appear once the client has mentioned them
+  const visible = showAll ? nodes : nodes.filter((n) => n.blocks || n.state !== "missing");
+  const hidden = nodes.length - visible.length;
+  const allOpen = visible.length > 0 && visible.every((n) => openIds.includes(n.id));
+  return (
+    <Card tone="lemon">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <MonoLabel tone="lemon">{title}</MonoLabel>
+        <button
+          type="button"
+          className="min-h-9 rounded-btn px-2 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+          onClick={() => setOpenIds(allOpen ? [] : visible.map((n) => n.id))}
+        >
+          {allOpen ? "Collapse all" : "Expand all"}
+        </button>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {visible.map((n) => (
+          <PointRow
+            key={n.id}
+            n={n}
+            open={openIds.includes(n.id)}
+            selected={selectedId === n.id}
+            onToggle={() => setOpenIds((o) => (o.includes(n.id) ? o.filter((x) => x !== n.id) : [...o, n.id]))}
+            onSelect={() => onSelect(n.id)}
+            who={who}
+            onShowOriginal={onShowOriginal}
+          />
+        ))}
+      </ul>
+      {hidden > 0 || showAll ? (
+        <button type="button" onClick={() => setShowAll((s) => !s)} className="mt-3 min-h-9 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4">
+          {showAll ? "Show fewer" : `Show ${hidden} more points nobody has mentioned`}
+        </button>
+      ) : null}
+    </Card>
+  );
+}
+
+import { ChevronDownIcon } from "@/components/ui/icons";
+
+export function LookCard({ analysis, selectedId, onSelect, boardNote }: { analysis: Analysis; selectedId: string | null; onSelect: (id: string) => void; boardNote?: string }) {
+  const style = analysis.evaluation.byId["look.style"];
+  const logo = analysis.evaluation.byId["look.logo"];
+  const vibe = [...new Set(style.vagueHits.map((h) => h.term))];
+  const pulseStyle = usePulse(style.id);
+  const pulseLogo = usePulse(logo.id);
+  const [open, setOpen] = useState(true);
+  const settled = [style, logo].filter((n) => n.state === "confirmed" || n.state === "ruled_out").length;
+  return (
+    <Card tone="watermelon" className="flex flex-col gap-3">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-11 items-center justify-between gap-3 text-left">
+        <MonoLabel tone="watermelon">Look</MonoLabel>
+        <span className="flex items-center gap-2">
+          <span className="rounded-chip bg-white/80 px-2.5 py-1 text-[14px] font-semibold">{settled} of 2</span>
+          <ChevronDownIcon width={20} height={20} className={cn("transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {open ? <div className="flex flex-col gap-1">
+        <button type="button" onClick={() => onSelect(style.id)} aria-pressed={selectedId === style.id} className={rowClass(selectedId === style.id, pulseStyle)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[15px] font-semibold">{style.label}</span>
+            <span className="flex items-center gap-1.5"><AiTag n={style} /><Chip status={style.state} /></span>
+          </div>
+          <div className={valueClass(style)}><Answer n={style} /></div>
+          {vibe.length ? (
+            <p className="mt-2 flex flex-wrap gap-2">
+              {vibe.map((v) => <span key={v} className="rounded-chip bg-lemon px-2 py-0.5 text-[13px] font-semibold">{v}</span>)}
+            </p>
+          ) : null}
+          <Settle n={style} />
+        </button>
+        <button type="button" onClick={() => onSelect(logo.id)} aria-pressed={selectedId === logo.id} className={cn(rowClass(selectedId === logo.id, pulseLogo), "flex items-center justify-between gap-2")}>
+          <span className="text-[15px] font-semibold">Logo</span>
+          <span className="flex items-center gap-2 text-[15px]"><Answer n={logo} /> <Chip status={logo.state} /></span>
+        </button>
+        {boardNote ? <p className="-mx-3 rounded-btn bg-white/70 p-3 text-[15px] font-semibold">{boardNote}</p> : null}
+      </div> : null}
+    </Card>
+  );
+}

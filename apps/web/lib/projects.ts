@@ -1,0 +1,364 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { StoredAi } from "@/lib/ai/client";
+import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
+import { answersToPaste, CLIENT_LINK_SPEAKER, type Milestone, type ShareAnswer } from "@/lib/engine";
+
+export type Stage = "quote" | "active" | "delivered" | "paid";
+
+export interface StoredPaste {
+  id: string;
+  /** ISO time the user pasted it. */
+  at: string;
+  text: string;
+  sourceType?: SourceType;
+  /** source.start of dropped lines the user chose to keep. */
+  restore?: number[];
+  /** The reply was pasted in answer to this topic. */
+  topic?: TopicId;
+  /** Where it came from: the user pasting (default) or a client answering on their link. */
+  source?: "client_link";
+}
+
+/** The client link for a project. The owner key never leaves this browser. */
+export interface ShareLink {
+  token: string;
+  ownerKey: string;
+  expiresAt: string;
+  questions: ShareQuestion[];
+  /** Submission ids already added as pastes. */
+  ingested: string[];
+  revoked?: boolean;
+}
+
+/** A message the user drafted (copied or opened) for the client. */
+export interface SentDraft {
+  id: string;
+  topic: TopicId;
+  channel: Channel;
+  text: string;
+  /** ISO time it was drafted. */
+  at: string;
+  /** ISO time the user marked it as sent. */
+  sentAt?: string;
+}
+
+export type AssetStatus = "not_asked" | "asked" | "partial" | "received" | "saved";
+
+export interface AssetFolder {
+  id: string;
+  name: string;
+  status: AssetStatus;
+  /** ISO time the client was asked. */
+  askedAt?: string;
+  /** File names and sizes only. The files themselves stay on the user's device. */
+  files: { name: string; size: number }[];
+}
+
+export interface StoredQuote {
+  /** Pages to price, when the user changed the number the client named. */
+  pages?: number;
+  revisionRounds?: number;
+  hoursOverride?: Record<string, number>;
+  /** ISO time the user marked the quote as sent. */
+  sentAt?: string;
+  /** The total at the moment it was accepted. */
+  acceptedTotal?: number;
+  acceptedAt?: string;
+}
+
+export type ReminderKind = "reminder" | "delivery" | "payment" | "renewal";
+
+export interface Reminder {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  text: string;
+  kind: ReminderKind;
+  done?: boolean;
+}
+
+export type HostingStatus = "missing" | "asked" | "settled";
+export interface HostingItem {
+  status: HostingStatus;
+  note: string;
+}
+
+export type BoardReaction = "none" | "liked" | "unsure" | "no";
+export interface BoardItem {
+  id: string;
+  kind: "layout" | "palette";
+  /** Key into the built-in library. */
+  ref: string;
+  reaction: BoardReaction;
+  comment?: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  clientName: string;
+  contact: string;
+  projectType: ProjectType;
+  stage: Stage;
+  createdAt: string;
+  /** "Which one is you?": remembered per project. */
+  roles: Record<string, Role>;
+  pastes: StoredPaste[];
+  /** The user's own wording per brief section. Never overwritten by a re-analysis. */
+  overrides: Record<string, string>;
+  /** Older saved projects do not have this. */
+  drafts?: SentDraft[];
+  /** The last validated AI answer. It applies only while the masked paste still matches its hash. */
+  ai?: StoredAi;
+  share?: ShareLink;
+  /** Folders for what the client owes you (and what you keep). Older projects get the default set. */
+  assets?: AssetFolder[];
+  quote?: StoredQuote;
+  /** Payment plan rows. Created when the quote is accepted. */
+  plan?: Milestone[];
+  reminders?: Reminder[];
+  /** Hosting and domain checklist, by row id. Never holds passwords. */
+  hosting?: Record<string, HostingItem>;
+  board?: BoardItem[];
+  /** History entry keys (version:nodeId) of conflicts the user has settled. */
+  resolved?: string[];
+  demo?: boolean;
+}
+
+const KEY = "briefready.projects.v1";
+let cache: Project[] | null = null;
+const listeners = new Set<() => void>();
+
+function read(): Project[] {
+  if (cache) return cache;
+  try {
+    const raw = localStorage.getItem(KEY);
+    cache = raw ? (JSON.parse(raw) as Project[]) : [];
+  } catch {
+    cache = [];
+  }
+  return cache;
+}
+
+function write(next: Project[]) {
+  cache = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // storage full or blocked: keep working in memory for this session
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY) {
+      cache = null;
+      cb();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** `null` until the browser has loaded the saved projects (and during server rendering). */
+export function useProjects(): Project[] | null {
+  return useSyncExternalStore(subscribe, read, () => null as Project[] | null) ?? null;
+}
+
+export function useProject(id: string): Project | null | undefined {
+  const all = useProjects();
+  if (all === null) return undefined; // still loading
+  return all.find((p) => p.id === id) ?? null; // null = not found
+}
+
+const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random()));
+
+export function createProject(input: {
+  name: string;
+  clientName: string;
+  contact: string;
+  projectType: ProjectType;
+  roles: Record<string, Role>;
+  paste: { text: string; sourceType?: SourceType; restore?: number[] };
+  demo?: boolean;
+}): Project {
+  const now = new Date().toISOString();
+  const project: Project = {
+    id: newId(),
+    name: input.name,
+    clientName: input.clientName,
+    contact: input.contact,
+    projectType: input.projectType,
+    stage: "quote",
+    createdAt: now,
+    roles: input.roles,
+    pastes: [{ id: newId(), at: now, ...input.paste }],
+    overrides: {},
+    demo: input.demo,
+  };
+  write([project, ...read()]);
+  return project;
+}
+
+function update(id: string, fn: (p: Project) => Project) {
+  write(read().map((p) => (p.id === id ? fn(p) : p)));
+}
+
+export function addPaste(id: string, paste: Omit<StoredPaste, "id" | "at">, roles?: Record<string, Role>) {
+  update(id, (p) => ({
+    ...p,
+    roles: roles ? { ...p.roles, ...roles } : p.roles,
+    pastes: [...p.pastes, { id: newId(), at: new Date().toISOString(), ...paste }],
+  }));
+}
+
+export function setRoles(id: string, roles: Record<string, Role>) {
+  update(id, (p) => ({ ...p, roles: { ...p.roles, ...roles } }));
+}
+
+export function setProjectType(id: string, projectType: ProjectType) {
+  update(id, (p) => ({ ...p, projectType }));
+}
+
+export function setOverride(id: string, section: string, text: string | null) {
+  update(id, (p) => {
+    const overrides = { ...p.overrides };
+    if (text === null) delete overrides[section];
+    else overrides[section] = text;
+    return { ...p, overrides };
+  });
+}
+
+export function deleteProject(id: string) {
+  write(read().filter((p) => p.id !== id));
+}
+
+export function logDraft(id: string, d: Omit<SentDraft, "id" | "at">): string {
+  const draftId = newId();
+  update(id, (p) => ({ ...p, drafts: [...(p.drafts ?? []), { ...d, id: draftId, at: new Date().toISOString() }] }));
+  return draftId;
+}
+
+export function markSent(id: string, draftId: string, sent: boolean) {
+  update(id, (p) => ({
+    ...p,
+    drafts: (p.drafts ?? []).map((d) => (d.id === draftId ? { ...d, sentAt: sent ? new Date().toISOString() : undefined } : d)),
+  }));
+}
+
+export function setProjectAi(id: string, ai: StoredAi | null) {
+  update(id, (p) => {
+    const next = { ...p };
+    if (ai) next.ai = ai;
+    else delete next.ai;
+    return next;
+  });
+}
+
+export function setShare(id: string, share: ShareLink | null) {
+  update(id, (p) => {
+    const next = { ...p };
+    if (share) next.share = share;
+    else delete next.share;
+    return next;
+  });
+}
+
+/** Adds one client-link submission as a pasted reply from the client (once: repeats are ignored). */
+export function ingestSubmission(id: string, sub: { id: string; at: string; answers: ShareAnswer[] }): boolean {
+  let added = false;
+  update(id, (p) => {
+    if (!p.share || p.share.ingested.includes(sub.id)) return p;
+    added = true;
+    const text = answersToPaste(p.share.questions, sub.answers, new Date(sub.at));
+    return {
+      ...p,
+      roles: { ...p.roles, [CLIENT_LINK_SPEAKER]: "client" },
+      share: { ...p.share, ingested: [...p.share.ingested, sub.id] },
+      pastes: [...p.pastes, { id: newId(), at: sub.at, text, sourceType: "whatsapp", source: "client_link" }],
+    };
+  });
+  return added;
+}
+
+export function resolveConflict(id: string, key: string, resolved: boolean) {
+  update(id, (p) => {
+    const set = new Set(p.resolved ?? []);
+    if (resolved) set.add(key);
+    else set.delete(key);
+    return { ...p, resolved: [...set] };
+  });
+}
+
+export function setStage(id: string, stage: Stage) {
+  update(id, (p) => ({ ...p, stage }));
+}
+
+
+export const DEFAULT_ASSET_FOLDERS = (): AssetFolder[] => [
+  { id: "logo", name: "Logo", status: "not_asked", files: [] },
+  { id: "photos", name: "Photos", status: "not_asked", files: [] },
+  { id: "copy", name: "Text and copy", status: "not_asked", files: [] },
+  { id: "colours", name: "Brand colours", status: "not_asked", files: [] },
+  { id: "quotes", name: "Quotes and contract", status: "saved", files: [] },
+];
+
+export function setAssets(id: string, assets: AssetFolder[]) {
+  update(id, (p) => ({ ...p, assets }));
+}
+
+export function setQuote(id: string, patch: Partial<StoredQuote>) {
+  update(id, (p) => ({ ...p, quote: { ...p.quote, ...patch } }));
+}
+
+/** Accept the quote: the project becomes Active and gets its payment plan. */
+export function acceptQuote(id: string, total: number, plan: Milestone[]) {
+  update(id, (p) => ({
+    ...p,
+    stage: p.stage === "quote" ? "active" : p.stage,
+    quote: { ...p.quote, acceptedTotal: total, acceptedAt: new Date().toISOString() },
+    plan: p.plan?.length ? p.plan : plan,
+  }));
+}
+
+/** Saves the plan. When every row is paid, the project is Paid. */
+export function setPlan(id: string, plan: Milestone[]) {
+  update(id, (p) => {
+    const done = plan.length > 0 && plan.every((m) => m.status === "paid");
+    return { ...p, plan, stage: done ? "paid" : p.stage === "paid" ? "delivered" : p.stage };
+  });
+}
+
+export function addReminder(id: string, r: Omit<Reminder, "id">) {
+  update(id, (p) => ({ ...p, reminders: [...(p.reminders ?? []), { ...r, id: newId() }] }));
+}
+export function updateReminder(id: string, rid: string, patch: Partial<Reminder>) {
+  update(id, (p) => ({ ...p, reminders: (p.reminders ?? []).map((r) => (r.id === rid ? { ...r, ...patch } : r)) }));
+}
+export function removeReminder(id: string, rid: string) {
+  update(id, (p) => ({ ...p, reminders: (p.reminders ?? []).filter((r) => r.id !== rid) }));
+}
+
+export function setHostingItem(id: string, row: string, item: HostingItem) {
+  update(id, (p) => ({ ...p, hosting: { ...p.hosting, [row]: item } }));
+}
+
+export function setBoard(id: string, board: BoardItem[]) {
+  update(id, (p) => ({ ...p, board }));
+}
+
+/** Everything saved in this browser, for the export button. */
+export function exportAll(): string {
+  return JSON.stringify(read(), null, 2);
+}
+
+export function deleteEverything() {
+  write([]);
+}
