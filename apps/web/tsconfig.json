@@ -28,6 +28,9 @@
       ],
       "@briefready/engine": [
         "../../packages/engine/src/index.ts"
+      ],
+      "zod": [
+        "./node_modules/zod"
       ]
     }
   },

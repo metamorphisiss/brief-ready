@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { accountKey } from "@/lib/account";
 import type { StoredAi } from "@/lib/ai/client";
 import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
 import { answersToPaste, CLIENT_LINK_SPEAKER, type Milestone, type ShareAnswer } from "@/lib/engine";
@@ -139,12 +140,14 @@ export interface Project {
 
 const KEY = "briefready.projects.v1";
 let cache: Project[] | null = null;
+let cacheKey = "";
 const listeners = new Set<() => void>();
 
 function read(): Project[] {
-  if (cache) return cache;
+  if (cache && cacheKey === accountKey(KEY)) return cache;
+  cacheKey = accountKey(KEY);
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(cacheKey);
     cache = raw ? (JSON.parse(raw) as Project[]) : [];
   } catch {
     cache = [];
@@ -154,8 +157,9 @@ function read(): Project[] {
 
 function write(next: Project[]) {
   cache = next;
+  cacheKey = accountKey(KEY);
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(cacheKey, JSON.stringify(next));
   } catch {
     // storage full or blocked: keep working in memory for this session
   }
@@ -165,7 +169,7 @@ function write(next: Project[]) {
 function subscribe(cb: () => void) {
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
+    if (e.key === accountKey(KEY)) {
       cache = null;
       cb();
     }

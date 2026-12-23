@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { accountKey } from "@/lib/account";
 import type { Link } from "@/lib/engine";
 
 export type AiMode = "hosted" | "own" | "local" | "off";
@@ -23,12 +24,14 @@ export const DEFAULT_AI_PREFS: AiPrefs = {
 
 const KEY = "briefready.ai.prefs.v1";
 let cache: AiPrefs | null = null;
+let cacheKey = "";
 const listeners = new Set<() => void>();
 
 function read(): AiPrefs {
-  if (cache) return cache;
+  if (cache && cacheKey === accountKey(KEY)) return cache;
+  cacheKey = accountKey(KEY);
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<AiPrefs>;
+    const saved = JSON.parse(localStorage.getItem(cacheKey) ?? "{}") as Partial<AiPrefs>;
     cache = { ...DEFAULT_AI_PREFS, ...saved, own: { ...DEFAULT_AI_PREFS.own, ...saved.own }, local: { ...DEFAULT_AI_PREFS.local, ...saved.local } };
   } catch {
     cache = DEFAULT_AI_PREFS;
@@ -44,7 +47,7 @@ export function setAiPrefs(patch: Partial<AiPrefs>) {
   const cur = read();
   cache = { ...cur, ...patch, own: { ...cur.own, ...patch.own }, local: { ...cur.local, ...patch.local } };
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    localStorage.setItem(accountKey(KEY), JSON.stringify(cache));
   } catch {
     // keep working in memory
   }

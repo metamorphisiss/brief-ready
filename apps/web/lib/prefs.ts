@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { accountKey } from "@/lib/account";
 import { DEFAULT_QUOTE_SETTINGS, type Channel, type MessageTone, type QuoteSettings } from "@/lib/engine";
 
 export interface Prefs {
@@ -15,12 +16,14 @@ export interface Prefs {
 const KEY = "briefready.prefs.v1";
 const DEFAULTS: Prefs = { tone: "friendly", channel: "whatsapp", myName: "", quote: DEFAULT_QUOTE_SETTINGS };
 let cache: Prefs | null = null;
+let cacheKey = "";
 const listeners = new Set<() => void>();
 
 function read(): Prefs {
-  if (cache) return cache;
+  if (cache && cacheKey === accountKey(KEY)) return cache;
+  cacheKey = accountKey(KEY);
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>;
+    const saved = JSON.parse(localStorage.getItem(cacheKey) ?? "{}") as Partial<Prefs>;
     cache = { ...DEFAULTS, ...saved, quote: { ...DEFAULT_QUOTE_SETTINGS, ...(saved.quote ?? {}) } };
   } catch {
     cache = DEFAULTS;
@@ -31,7 +34,7 @@ function read(): Prefs {
 export function setPrefs(patch: Partial<Prefs>) {
   cache = { ...read(), ...patch };
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    localStorage.setItem(accountKey(KEY), JSON.stringify(cache));
   } catch {
     // keep working in memory
   }
