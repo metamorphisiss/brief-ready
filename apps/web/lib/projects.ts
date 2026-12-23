@@ -22,7 +22,7 @@ export interface StoredPaste {
   source?: "client_link";
 }
 
-/** The client link for a project. The owner key never leaves this browser. */
+/** The client link for a project. The owner key is kept with it, so the link can be managed from any of your devices. */
 export interface ShareLink {
   token: string;
   ownerKey: string;
@@ -155,7 +155,37 @@ function read(): Project[] {
   return cache;
 }
 
+type WriteListener = (before: Project[], after: Project[]) => void;
+let written: WriteListener | null = null;
+/** Told about every change made here, so it can be sent to the account. */
+export function onProjectsWritten(listener: WriteListener) {
+  written = listener;
+}
+
 function write(next: Project[]) {
+  const before = read();
+  store(next);
+  written?.(before, next);
+}
+
+/** Puts in what came from the account. Not a change to send back. */
+export function replaceProjects(next: Project[]) {
+  store(next);
+}
+
+export const readProjects = () => read();
+
+let waiting = false;
+/** While true, the screens show "loading": the account's copy is not in yet. */
+export function setProjectsWaiting(value: boolean) {
+  if (waiting === value) return;
+  waiting = value;
+  listeners.forEach((l) => l());
+}
+
+const snapshot = () => (waiting ? null : read());
+
+function store(next: Project[]) {
   cache = next;
   cacheKey = accountKey(KEY);
   try {
@@ -183,7 +213,7 @@ function subscribe(cb: () => void) {
 
 /** `null` until the browser has loaded the saved projects (and during server rendering). */
 export function useProjects(): Project[] | null {
-  return useSyncExternalStore(subscribe, read, () => null as Project[] | null) ?? null;
+  return useSyncExternalStore(subscribe, snapshot, () => null as Project[] | null) ?? null;
 }
 
 export function useProject(id: string): Project | null | undefined {
@@ -383,7 +413,28 @@ export function setBoard(id: string, board: BoardItem[]) {
   update(id, (p) => ({ ...p, board }));
 }
 
-/** Everything saved in this browser, for the export button. */
+/**
+ * Projects saved in this browser before they belonged to an account move into the first account
+ * that signs in here, and leave the shared list so no later account gets them too.
+ */
+export function adoptOldProjects() {
+  const key = accountKey(KEY);
+  if (key === KEY) return;
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Project[];
+    if (!old.length) return;
+    const mine = read();
+    const have = new Set(mine.map((p) => p.id));
+    write([...mine, ...old.filter((p) => !have.has(p.id))].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")));
+    // empty the shared list only once every one is safely stored under the account
+    const stored = new Set((JSON.parse(localStorage.getItem(key) ?? "[]") as Project[]).map((p) => p.id));
+    if (old.every((p) => stored.has(p.id))) localStorage.setItem(KEY, "[]");
+  } catch {
+    // unreadable or storage blocked: the old list stays as it is
+  }
+}
+
+/** Everything in this account, for the export button. */
 export function exportAll(): string {
   return JSON.stringify(read(), null, 2);
 }

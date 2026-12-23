@@ -1,5 +1,6 @@
 import { AccountScope } from "@/components/AccountScope";
 import { Rail } from "@/components/shell/Rail";
+import { SyncNotice } from "@/components/SyncNotice";
 import { TopBar } from "@/components/shell/TopBar";
 import { ToastProvider } from "@/components/ui/Toast";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Rail />
         <div className="min-h-dvh overflow-x-clip pb-[5.25rem] md:pb-0">
           <TopBar user={me} />
-          <main className="page-x w-full py-6">{children}</main>
+          <main className="page-x w-full py-6">
+            <SyncNotice />
+            {children}
+          </main>
         </div>
       </ToastProvider>
     </AccountScope>

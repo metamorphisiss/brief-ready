@@ -142,7 +142,7 @@ export function NewProject() {
         <Card tone="cantaloupe">
           <MonoLabel tone="cantaloupe">Private by default</MonoLabel>
           <p className="mt-3 text-[0.9375rem]">
-            Your paste stays in this browser. The optional AI check hides names, numbers and dates first and shows you what it sends.
+            Your paste is saved to your account. The optional AI check hides names, numbers and dates first and shows you what it sends.
           </p>
         </Card>
       </aside>

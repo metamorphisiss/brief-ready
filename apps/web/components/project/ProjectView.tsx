@@ -38,7 +38,7 @@ export function ProjectView({ id }: { id: string }) {
     return (
       <Card className="mx-auto mt-10 max-w-lg text-center">
         <h1 className="font-display text-3xl font-bold tracking-tight">Project not found</h1>
-        <p className="mt-2 text-mute">Projects are saved in this browser for now. It may have been cleared, or this link is from another device.</p>
+        <p className="mt-2 text-mute">It may have been deleted, or this link belongs to another account.</p>
         <ButtonLink href="/home" variant="dark" className="mt-5">Back to Home</ButtonLink>
       </Card>
     );

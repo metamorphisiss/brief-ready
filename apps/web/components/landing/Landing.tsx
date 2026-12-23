@@ -328,7 +328,7 @@ function Privacy() {
       </div>
       <Reveal delay={0.2}>
         <p className="mt-8 text-[clamp(1.125rem,1.5vw,1.5rem)] leading-relaxed text-land-mute min-[1750px]:text-[0.95vw] min-[1750px]:whitespace-nowrap">
-          Your projects are saved in this browser. Sharing a link is the one thing that stores anything on a server: the questions and the answers, for 14 days. Nothing is ever sent to a client without you pressing the button.
+          Your projects are saved to your account, private from other users. A shared link also keeps its questions and answers for 14 days. Nothing is ever sent to a client without you pressing the button.
         </p>
       </Reveal>
     </section>
