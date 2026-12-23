@@ -139,7 +139,7 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
                   </div>
                   <p className="mt-2 text-[14px] text-mute">Holding open: {r.nodes.map((n) => n.label).join(", ")}</p>
                   <p className="mt-2 text-[15px]">{r.fix}</p>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void copyText(r.fix).then(() => toast("Question copied"))}>Copy question</Button>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void copyText(r.fix).then((ok) => toast(ok ? "Question copied" : "Could not copy."))}>Copy question</Button>
                 </li>
               ))}
             </ul>

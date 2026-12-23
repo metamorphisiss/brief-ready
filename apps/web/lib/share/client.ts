@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ShareAnswer } from "@/lib/engine";
-import { ingestSubmission, setShare, type Project } from "@/lib/projects";
+import { ingestSubmission, markShareInactive, type Project } from "@/lib/projects";
 
 type Sub = { id: string; at: string; answers: ShareAnswer[] };
 
@@ -18,7 +18,7 @@ export function useSharePolling(project: Project | undefined, onNew: (count: num
     cb.current = onNew;
   });
 
-  const token = share && !share.revoked ? share.token : null;
+  const token = share && !share.revoked && !share.inactiveReason ? share.token : null;
   const ownerKey = share?.ownerKey;
   useEffect(() => {
     if (!id || !token || !ownerKey) return;
@@ -33,10 +33,9 @@ export function useSharePolling(project: Project | undefined, onNew: (count: num
         const body = (await res.json()) as { ok: boolean; reason?: string; submissions?: Sub[] };
         if (stop) return;
         if (!body.ok) {
-          // the link is gone on the server (revoked, expired or the preview server restarted)
+          // the link is gone on the server (revoked, expired or missing)
           if (body.reason === "missing" || body.reason === "expired" || body.reason === "revoked") {
-            const cur = project?.share;
-            if (cur) setShare(id!, { ...cur, revoked: true });
+            markShareInactive(id!, token!, body.reason);
           }
           return;
         }
@@ -53,8 +52,6 @@ export function useSharePolling(project: Project | undefined, onNew: (count: num
       stop = true;
       clearInterval(t);
     };
-    // project is read only for the share record when the server says it is gone
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token, ownerKey]);
 }
 

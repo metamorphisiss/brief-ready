@@ -26,3 +26,19 @@ begin
 end;
 $$;
 revoke all on function public.bump_ai_usage(text, integer) from public, anon, authenticated;
+grant execute on function public.bump_ai_usage(text, integer) to service_role;
+
+create or replace function public.refund_ai_usage(p_scope text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.ai_usage set calls = greatest(calls - 1, 0)
+   where day = current_date and scope = p_scope;
+end;
+$$;
+revoke all on function public.refund_ai_usage(text) from public, anon, authenticated;
+grant execute on function public.refund_ai_usage(text) to service_role;
+grant select, insert, update, delete on public.ai_usage to service_role;

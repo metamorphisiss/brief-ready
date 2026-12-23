@@ -1,4 +1,5 @@
 import type { Link } from "./providers";
+import type { ProjectType } from "../tree/data";
 
 type Env = Record<string, string | undefined>;
 
@@ -54,7 +55,7 @@ export const AI_CHAIN_VERSION = "1";
 /** Bump when the decision trees change. Part of the cache key. */
 export const TREE_VERSION = "1";
 
-/** What the cache key is the hash of: the masked payload plus both versions. Hash it with SHA-256 where crypto exists. */
-export function cacheKeyInput(payloadJson: string): string {
-  return `${TREE_VERSION}|${AI_CHAIN_VERSION}|${payloadJson}`;
+/** What the cache key is the hash of: both versions, the project type and the masked payload. Hash it with SHA-256 where crypto exists. */
+export function cacheKeyInput(payloadJson: string, projectType: ProjectType): string {
+  return `${TREE_VERSION}|${AI_CHAIN_VERSION}|${projectType}|${payloadJson}`;
 }

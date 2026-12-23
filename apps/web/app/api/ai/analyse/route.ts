@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
-  allowTrainingFromEnv, buildAiRequest, cacheKeyInput, chainFromEnv, findLeftoverIdentifiers, routeAi, userDailyCapFromEnv,
+  allowTrainingFromEnv, buildAiRequest, cacheKeyInput, chainFromEnv, findLeftoverIdentifiers, hasCredentials, routeAi, userDailyCapFromEnv,
   type AiPayload, type FetchLike,
 } from "@/lib/engine";
+import { clientIp } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { cacheGet, cachePut, newAnonId, refundUserCredit, sha256, store, takeUserCredit } from "@/lib/ai/server";
 
@@ -43,30 +44,34 @@ export async function POST(req: NextRequest) {
   }
 
   const links = chainFromEnv(process.env);
-  if (!links.some((l) => l.enabled && (l.apiKey || l.keyOptional))) {
+  if (!links.some((l) => l.enabled && hasCredentials(l))) {
     return NextResponse.json({ ok: false, reason: "no_links", attempts: [] });
   }
 
-  const key = sha256(cacheKeyInput(JSON.stringify(payload)));
-  const hit = cacheGet(key);
-  if (hit) return NextResponse.json({ ok: true, output: hit.output, provider: hit.provider, cached: true });
-
-  // who is asking: the signed-in user, else an anonymous cookie
+  // who is asking: require sign-in when Supabase is configured; in preview mode key by IP (or anon cookie)
   let userId: string | null = null;
   const supabase = await createClient();
-  if (supabase) userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+  if (supabase) {
+    userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+    if (!userId) return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
+  }
   let anon = req.cookies.get("br_anon")?.value;
   const newAnon = !userId && !anon;
   if (newAnon) anon = newAnonId();
-  const who = userId ?? `anon:${anon}`;
+  const ip = clientIp(req);
+  const who = userId ?? (ip !== "unknown" ? `ip:${ip}` : `anon:${anon}`);
 
   const cap = userDailyCapFromEnv(process.env);
-  const credit = takeUserCredit(who, cap);
+  const credit = await takeUserCredit(who, cap);
   const withCookie = (res: NextResponse) => {
     if (newAnon) res.cookies.set("br_anon", anon!, { httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
     return res;
   };
   if (!credit.ok) return withCookie(NextResponse.json({ ok: false, reason: "user_cap", cap }, { status: 429 }));
+
+  const key = sha256(cacheKeyInput(JSON.stringify(payload), projectType));
+  const hit = cacheGet(key);
+  if (hit) return withCookie(NextResponse.json({ ok: true, output: hit.output, provider: hit.provider, cached: true, used: credit.used, cap }));
 
   const result = await routeAi({
     links,
@@ -78,7 +83,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (!result.ok) {
-    refundUserCredit(who); // a failed analysis does not use up the user's allowance
+    await refundUserCredit(who); // a failed analysis does not use up the user's allowance
     return withCookie(
       NextResponse.json({ ok: false, reason: result.reason, attempts: result.attempts.map((a) => ({ label: a.label, outcome: a.outcome })) }),
     );

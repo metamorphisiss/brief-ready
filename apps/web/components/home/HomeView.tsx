@@ -110,6 +110,10 @@ export function HomeView() {
 
   const rows = useMemo(() => (projects ?? []).map((p) => rowFor(p, analyseProject(p).analysis, today)).sort(byAttention), [projects, today]);
   const events = useMemo(() => rows.flatMap((r) => r.events), [rows]);
+  const money = useMemo(
+    () => earningsFor(projects ?? [], prefs.quote, today, new Map(rows.map((r) => [r.project.id, r.analysis]))),
+    [projects, prefs.quote, today, rows],
+  );
 
   if (projects === null) return null;
 
@@ -118,7 +122,6 @@ export function HomeView() {
   const weekEnd = isoDay(addDays(today, 7));
   const overdue = events.filter((e) => e.overdue);
   const week = events.filter((e) => !e.overdue && e.date >= t && e.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
-  const money = earningsFor(projects, prefs.quote, today);
   const openQs = rows.reduce((n, r) => n + r.openQuestions, 0);
 
   return (

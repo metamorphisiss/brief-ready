@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aiCheck, analyse, buildAiRequest, buildHttpRequest, chainFromEnv, createRouterState, extractText, parseModelText, prepareAiCheck,
+  aiCheck, analyse, buildAiRequest, buildHttpRequest, cacheKeyInput, chainFromEnv, createRouterState, extractText, parseModelText, prepareAiCheck,
   routeAi, usageToday, PROVIDER_SCHEMA, type FetchLike, type FetchResponse, type Link, type ProviderOutput, type AiRequestText,
 } from "../src";
 import { nodesFor } from "../src/tree/data";
@@ -249,6 +249,10 @@ describe("privacy gate", () => {
     const x = prepareAiCheck(priv, { clientName: "Rohan Mehta", ref: NOW });
     const y = prepareAiCheck(priv, { clientName: "Rohan Mehta", ref: NOW });
     expect(x.ok && y.ok && x.prepared.cacheInput === y.prepared.cacheInput).toBe(true);
+  });
+  it("the same payload under different project types gives different cache inputs", () => {
+    const payload = JSON.stringify({ messages: [{ id: "m1", role: "client", text: "Need a site." }], points: [] });
+    expect(cacheKeyInput(payload, "informational")).not.toBe(cacheKeyInput(payload, "ecommerce"));
   });
   it("nothing to check when the rules already settled everything", () => {
     const empty = analyse("Hi", { now: NOW });

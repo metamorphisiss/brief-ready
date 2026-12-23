@@ -5,7 +5,7 @@ import { Card, MonoLabel } from "@/components/ui/Card";
 import { DEFAULT_QUOTE_SETTINGS, type QuoteSettings } from "@/lib/engine";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 
-const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number }[] = [
+const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number; max?: number }[] = [
   { key: "pageRate", label: "Price per page (₹)", hint: "Each page the client named." },
   { key: "hourlyRate", label: "Hourly rate (₹)", hint: "Times the hours for each confirmed feature." },
   { key: "revisionFee", label: "Extra revision round (₹)", hint: "For each round beyond the included ones." },
@@ -13,7 +13,7 @@ const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: nu
   { key: "rushFactor", label: "Rush fee (0.25 = 25%)", hint: "Added when the deadline is close.", step: 0.05 },
   { key: "rushThresholdDays", label: "Rush if fewer than (days)", hint: "Days from today to the deadline." },
   { key: "taxPct", label: "Tax (%)", hint: "Added on top. Leave at 0 if you do not charge it." },
-  { key: "depositPct", label: "Deposit (%)", hint: "Paid up front. The rest is due on delivery." },
+  { key: "depositPct", label: "Deposit (%)", hint: "Paid up front. The rest is due on delivery.", max: 100 },
 ];
 
 /** The numbers behind every quote. Starting values are placeholders, not advice on what to charge. */
@@ -30,9 +30,14 @@ export function QuoteSettingsCard() {
             <input
               type="number"
               min={0}
+              max={f.max}
               step={f.step ?? 1}
               value={quote[f.key]}
-              onChange={(e) => setPrefs({ quote: { ...quote, [f.key]: Math.max(0, Number(e.target.value) || 0) } })}
+              onChange={(e) => {
+                const raw = Math.max(0, Number(e.target.value) || 0);
+                const val = f.max !== undefined ? Math.min(f.max, raw) : raw;
+                setPrefs({ quote: { ...quote, [f.key]: val } });
+              }}
               className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px] font-normal"
             />
             <span className="text-[13px] font-normal text-mute">{f.hint}</span>

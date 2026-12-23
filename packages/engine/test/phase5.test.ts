@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyse, analyseMany, answersToPaste, buildHistory, checkAnswers, DEMO_FIRST_PASTE, DEMO_REPLY_PASTE, DEMO_ROLES,
-  mergeInsights, shareableQuestions, vagueInsights, wordingOf, MAX_ANSWER_CHARS, CLIENT_LINK_SPEAKER, ME_LINK_SPEAKER,
+  mergeInsights, shareableQuestions, vagueInsights, wordingOf, MAX_ANSWER_CHARS, MAX_TOTAL_ANSWER_CHARS, CLIENT_LINK_SPEAKER, ME_LINK_SPEAKER,
 } from "../src";
 
 const NOW = new Date(Date.UTC(2025, 11, 13));
@@ -107,6 +107,10 @@ describe("share-and-answer", () => {
     expect(checkAnswers(qs, [{ questionId: dq.id, text: "  15 Jan  " }, { questionId: bq.id, text: "   " }])).toEqual({ ok: true, answers: [{ questionId: dq.id, text: "15 Jan" }] });
     expect(checkAnswers(qs, [{ questionId: "zzz", text: "x" }])).toEqual({ ok: false, reason: "unknown_question" });
     expect(checkAnswers(qs, [{ questionId: dq.id, text: "x".repeat(MAX_ANSWER_CHARS + 1) }])).toEqual({ ok: false, reason: "too_long" });
+    expect(checkAnswers(qs, [{ questionId: dq.id, text: "x".repeat(MAX_ANSWER_CHARS) }, { questionId: bq.id, text: "y".repeat(MAX_ANSWER_CHARS) }]).ok).toBe(true);
+    const overTotal = qs.slice(0, 5).map((q) => ({ questionId: q.id, text: "x".repeat(MAX_ANSWER_CHARS) }));
+    expect(checkAnswers(qs, overTotal)).toEqual({ ok: false, reason: "too_long" });
+    expect(MAX_TOTAL_ANSWER_CHARS).toBeGreaterThan(MAX_ANSWER_CHARS);
     expect(checkAnswers(qs, [{ questionId: dq.id, text: " " }])).toEqual({ ok: false, reason: "empty" });
   });
   it("two answers on the link update the brief and show in History", () => {

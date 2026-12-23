@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_ANSWER_CHARS } from "@/lib/engine";
+import { MAX_ANSWER_CHARS, MAX_TOTAL_ANSWER_CHARS } from "@/lib/engine";
 
 const TONES = ["bg-white/50", "bg-lavender/15", "bg-white/50"];
 
@@ -10,22 +10,30 @@ export function ClientAnswerForm({ token, questions }: { token: string; question
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
-  const filled = questions.filter((q) => vals[q.id]?.trim()).length;
+  const trimmedAnswers = questions.map((q) => ({ questionId: q.id, text: (vals[q.id] ?? "").trim() })).filter((a) => a.text);
+  const filled = trimmedAnswers.length;
+  const totalChars = trimmedAnswers.reduce((sum, a) => sum + a.text.length, 0);
 
   async function submit() {
+    if (totalChars > MAX_TOTAL_ANSWER_CHARS) {
+      setError(`Your answers are too long together (max ${MAX_TOTAL_ANSWER_CHARS.toLocaleString()} characters total). Please shorten them.`);
+      setState("error");
+      return;
+    }
     setState("sending");
     setError("");
     try {
       const res = await fetch("/api/share/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, website, answers: questions.map((q) => ({ questionId: q.id, text: vals[q.id] ?? "" })).filter((a) => a.text.trim()) }),
+        body: JSON.stringify({ token, website, answers: trimmedAnswers }),
       });
       const body = (await res.json()) as { ok: boolean; reason?: string };
       if (body.ok) return setState("done");
       setError(
         body.reason === "rate_limited" ? "You have sent a lot of answers. Please try again later."
-        : body.reason === "too_long" ? "One of your answers is too long. Please shorten it."
+        : body.reason === "too_long" ? `Your answers exceed the limit (${MAX_ANSWER_CHARS.toLocaleString()} per answer, ${MAX_TOTAL_ANSWER_CHARS.toLocaleString()} total). Please shorten them.`
+        : body.reason === "missing" ? "This link doesn't exist or is no longer available."
         : body.reason === "expired" || body.reason === "revoked" ? "This link is no longer active."
         : "That didn't go through. Please try again.",
       );

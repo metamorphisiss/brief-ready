@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { boardMessage, itemName, LAYOUTS, PALETTES } from "@/lib/board";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
-import { setBoard, type BoardItem, type BoardReaction, type Project } from "@/lib/projects";
+import { newId, setBoard, type BoardItem, type BoardReaction, type Project } from "@/lib/projects";
 
 /** A tiny wireframe, drawn in SVG. */
 export function Wireframe({ kind }: { kind: string }) {
@@ -68,7 +68,7 @@ export function Board({ project }: { project: Project }) {
   const board = project.board ?? [];
   const save = (next: BoardItem[]) => setBoard(project.id, next);
   const has = (kind: BoardItem["kind"], ref: string) => board.some((b) => b.kind === kind && b.ref === ref);
-  const add = (kind: BoardItem["kind"], ref: string) => save([...board, { id: crypto.randomUUID(), kind, ref, reaction: "none" }]);
+  const add = (kind: BoardItem["kind"], ref: string) => save([...board, { id: newId(), kind, ref, reaction: "none" }]);
 
   async function copy() {
     const ok = await copyText(boardMessage(board));

@@ -16,6 +16,7 @@ export interface ShareAnswer {
 }
 
 export const MAX_ANSWER_CHARS = 5000;
+export const MAX_TOTAL_ANSWER_CHARS = 20000;
 export const MAX_SHARE_QUESTIONS = 12;
 export const DEFAULT_EXPIRY_DAYS = 14;
 
@@ -47,7 +48,7 @@ export function checkAnswers(questions: ShareQuestion[], raw: { questionId: stri
     const text = r.text.replace(/\r\n/g, "\n").trim();
     if (!text) continue;
     total += text.length;
-    if (text.length > MAX_ANSWER_CHARS || total > MAX_ANSWER_CHARS) return { ok: false, reason: "too_long" };
+    if (text.length > MAX_ANSWER_CHARS || total > MAX_TOTAL_ANSWER_CHARS) return { ok: false, reason: "too_long" };
     answers.push({ questionId: r.questionId, text });
   }
   return answers.length ? { ok: true, answers } : { ok: false, reason: "empty" };
