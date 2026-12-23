@@ -168,7 +168,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
               </ul>
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="outline" size="sm" onClick={() => savePlan([...plan, { id: newId(), label: "Milestone", pct: 0, amount: 0, status: "planned" }])}>Add a row</Button>
-                <p className="text-[15px] text-mute">
+                <p className="text-[0.9375rem] text-mute">
                   Paid {inr(t.paid)} · Waiting {inr(t.outstanding)}
                   {t.overdue ? <> · <b className="text-watermelon-text">Overdue {inr(t.overdue)}</b></> : null}
                 </p>

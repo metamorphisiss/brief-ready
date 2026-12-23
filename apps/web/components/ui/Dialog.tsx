@@ -36,7 +36,7 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby={titleId}
-      className={`m-auto ${wide ? "w-[min(94vw,780px)]" : "w-[min(92vw,520px)]"} rounded-panel border border-line bg-card p-0 text-ink backdrop:bg-ink/60`}
+      className={`m-auto ${wide ? "w-[min(94vw,48.75rem)]" : "w-[min(92vw,32.5rem)]"} rounded-panel border border-line bg-card p-0 text-ink backdrop:bg-ink/60`}
     >
       <div className="flex items-start justify-between gap-4 p-6 pb-2">
         <h2 id={titleId} className="font-display text-2xl font-bold tracking-tight">

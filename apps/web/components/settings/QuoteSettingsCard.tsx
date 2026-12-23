@@ -38,7 +38,7 @@ export function QuoteSettingsCard() {
                 const val = f.max !== undefined ? Math.min(f.max, raw) : raw;
                 setPrefs({ quote: { ...quote, [f.key]: val } });
               }}
-              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px] font-normal"
+              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem] font-normal"
             />
             <span className="text-[0.875rem] font-normal text-mute">{f.hint}</span>
           </label>
