@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { ChartIcon, HomeIcon, PlusIcon, SettingsIcon } from "@/components/ui/icons";
+import { ChartIcon, HomeIcon, PlusIcon, RupeeIcon, SettingsIcon } from "@/components/ui/icons";
 
 const items = [
   { href: "/home", label: "Home", Icon: HomeIcon },
+  { href: "/quote", label: "Quote", Icon: RupeeIcon },
   { href: "/earnings", label: "Earnings", Icon: ChartIcon },
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -22,9 +23,9 @@ export function Rail() {
     <>
       <nav
         aria-label="Main"
-        className="grain on-dark fixed inset-x-0 bottom-0 z-30 grid h-[4.25rem] grid-cols-4 items-center bg-ink px-2 md:hidden"
+        className="grain on-dark fixed inset-x-0 bottom-0 z-30 grid h-[4.25rem] grid-cols-5 items-center bg-ink px-2 md:hidden"
       >
-        {[items[0], items[1]].map(({ href, label, Icon }) => (
+        {items.slice(0, 2).map(({ href, label, Icon }) => (
           <TabLink key={href} href={href} label={label} active={isActive(pathname, href)}>
             <Icon width={22} height={22} />
           </TabLink>
@@ -36,9 +37,11 @@ export function Rail() {
         >
           <PlusIcon width={26} height={26} />
         </Link>
-        <TabLink href={items[2].href} label={items[2].label} active={isActive(pathname, items[2].href)}>
-          <SettingsIcon width={22} height={22} />
-        </TabLink>
+        {items.slice(2).map(({ href, label, Icon }) => (
+          <TabLink key={href} href={href} label={label} active={isActive(pathname, href)}>
+            <Icon width={22} height={22} />
+          </TabLink>
+        ))}
       </nav>
     </>
   );

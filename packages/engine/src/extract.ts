@@ -1,7 +1,7 @@
 import { findAmounts } from "./rules/amounts";
 import { findDates } from "./rules/dates";
 import { findResponsibilities } from "./rules/responsibilities";
-import type { Evaluation } from "./tree/evaluate";
+import { saidWords, type Evaluation } from "./tree/evaluate";
 import type { AmountHit, DateHit, DateOrder, Message, Responsibility } from "./types";
 
 export interface Located<T> {
@@ -29,7 +29,7 @@ const TECH_RE = /\b(?:must|has to|have to|need(?:s)? to|should|only|has got to)\
 export function deliverablesOf(evaluation: Evaluation): Extraction["deliverables"] {
   return evaluation.nodes
     .filter((n) => n.state === "confirmed" && n.evidence && (n.component === 1 || n.component === 2))
-    .map((n) => ({ nodeId: n.id, label: n.label, quote: n.evidence!.quote, value: n.value }));
+    .map((n) => ({ nodeId: n.id, label: n.label, quote: saidWords(n), value: n.value }));
 }
 
 export function extract(messages: Message[], evaluation: Evaluation, now: Date, order: DateOrder = "DMY"): Extraction {

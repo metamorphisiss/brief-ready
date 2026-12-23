@@ -5,15 +5,18 @@ import { Card, MonoLabel, type Tone } from "@/components/ui/Card";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { Chip } from "@/components/ui/Chip";
 import { Section } from "@/components/ui/Section";
-import { formatValue, type Analysis, type NodeResult } from "@/lib/engine";
+import { formatValue, saidWords, type Analysis, type NodeResult } from "@/lib/engine";
 import { cn } from "@/lib/cn";
 import { AiTag, usePulse } from "./aiContext";
 
 const stateToChip = (s: NodeResult["state"]) => s;
 
+const UnsureTag = ({ n }: { n: NodeResult }) =>
+  n.unsure ? <span className="rounded-chip bg-watermelon px-2 py-0.5 text-[0.875rem] font-semibold text-ink">Not sure</span> : null;
+
 /** What the client actually said, or what is still needed. */
 function Answer({ n }: { n: NodeResult }) {
-  if (n.state === "confirmed") return <span className="font-semibold">{n.value ? formatValue(n.value) : `“${n.evidence?.quote}”`}</span>;
+  if (n.state === "confirmed") return <span className="font-semibold">{n.value ? formatValue(n.value) : `“${saidWords(n)}”`}</span>;
   if (n.state === "ruled_out") return <span className="font-semibold">Not needed</span>;
   if (n.state === "unclear") return <span className="text-mute">“{n.evidence?.quote}”</span>;
   return <span className="text-mute">Not mentioned yet</span>;
@@ -42,6 +45,7 @@ function SummaryRow({ n, on, onSelect }: { n: NodeResult; on: boolean; onSelect:
         <span className="text-[0.9375rem] font-semibold">{n.label}</span>
         <span className="flex items-center gap-1.5">
           <AiTag n={n} />
+          <UnsureTag n={n} />
           <Chip status={stateToChip(n.state)} />
         </span>
       </div>
@@ -125,6 +129,7 @@ function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }
         <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">{n.label}</span>
         {n.value ? <span className="max-w-[45%] truncate text-[0.9375rem] text-mute">{formatValue(n.value)}</span> : null}
         <AiTag n={n} />
+          <UnsureTag n={n} />
         <Chip status={stateToChip(n.state)} />
       </button>
       {open ? (
@@ -241,7 +246,7 @@ export function LookCard({ analysis, selectedId, onSelect, boardNote }: { analys
         <button type="button" onClick={() => onSelect(style.id)} aria-pressed={selectedId === style.id} className={rowClass(selectedId === style.id, pulseStyle)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[0.9375rem] font-semibold">{style.label}</span>
-            <span className="flex items-center gap-1.5"><AiTag n={style} /><Chip status={style.state} /></span>
+            <span className="flex items-center gap-1.5"><AiTag n={style} /><UnsureTag n={style} /><Chip status={style.state} /></span>
           </div>
           <div className={valueClass(style)}><Answer n={style} /></div>
           {vibe.length ? (

@@ -27,7 +27,7 @@ export function AiSettings() {
   return (
     <Card tone="lavender" className="flex flex-col gap-5">
       <MonoLabel tone="lavender">AI check</MonoLabel>
-      <p className="max-w-2xl text-[0.9375rem]">
+      <p className="text-[0.9375rem]">
         AI only points at evidence in the client&apos;s words. Code checks that every quote is found, word for word, in the original before anything changes.
         Names, numbers and dates are hidden before anything is sent.
       </p>

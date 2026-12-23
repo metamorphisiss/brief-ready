@@ -20,7 +20,7 @@ export function InsightsCard() {
   return (
     <Card tone="lemon" className="flex flex-col gap-4">
       <MonoLabel tone="lemon">Insights</MonoLabel>
-      <p className="max-w-2xl text-[0.9375rem]">
+      <p className="text-[0.9375rem]">
         The words that held points open the most, across {projects?.length ?? 0} {projects?.length === 1 ? "project" : "projects"}. If &ldquo;modern&rdquo; tops this list, ask for an example link in your very first message.
       </p>
       {rows.length === 0 ? (

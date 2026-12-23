@@ -5,6 +5,9 @@ const NEG_BEFORE =
 const NEG_AFTER =
   /\b(?:not (?:needed|required|necessary|applicable)|isn'?t (?:needed|required|necessary)|aren'?t (?:needed|required)|(?:is|are) (?:not|n't) (?:needed|required|necessary)|out of scope|not (?:now|for now|in scope)|later|(?:is|are) not part)\b/i;
 
+// "half now, half later" and "i'll send it later" say when, not no
+const LATER_IS_WHEN = /\b(?:half|rest|balance|remaining|pay|send|share|able to (?:add|update|change|upload|edit))\b[^,.;]{0,30}\blater\b/i;
+
 const CONTRAST = /\b(?:but|however|except|although|though|apart from|other than|instead)\b/i;
 
 /**
@@ -23,6 +26,7 @@ export function isNegated(sentence: string, start: number, end: number): boolean
     if (words <= 7 && !CONTRAST.test(between) && !/[,;.]/.test(between)) return true;
   }
   const after = sentence.slice(end, end + 45);
-  if (NEG_AFTER.test(after) && !CONTRAST.test(after.split(NEG_AFTER)[0] ?? "")) return true;
+  const deferred = LATER_IS_WHEN.test(sentence) ? after.replace(/\blater\b/gi, "") : after;
+  if (NEG_AFTER.test(deferred) && !CONTRAST.test(deferred.split(NEG_AFTER)[0] ?? "")) return true;
   return false;
 }

@@ -1,12 +1,22 @@
 import type { TreeNode } from "../types";
+import { EDITING, IMAGES, TEXT } from "../words/content";
+import { ACCOUNTS, BOOKING, CONTACT, DELIVERY, FILES, FINDING, ORDERING, PAYING, UPDATES } from "../words/features";
+import { LOGO, LOOK } from "../words/look";
+import { BUDGET, TERMS } from "../words/money";
+import { PAGE_COUNT, PAGES } from "../words/pages";
+import { DEADLINE } from "../words/schedule";
+import { DOMAIN, HOSTING, HOSTING_ANSWERS } from "../words/setup";
+import { APPROVER, REVISION_ANSWERS, REVISIONS } from "../words/signoff";
+import { all } from "../words/types";
 
-const PAGE_NAMES = ["home page", "homepage", "landing page", "about", "about us", "contact", "contact us", "services", "service page", "pricing", "gallery", "menu", "portfolio", "faq", "team", "testimonials", "reviews", "careers", "events", "shop page", "booking page", "login page"];
+// "what the site must do" is every capability a client can name
+const SITE_FEATURES = all(BOOKING, ORDERING, DELIVERY, PAYING, CONTACT, ACCOUNTS, FINDING, FILES, UPDATES);
 
 export const COMMON_NODES: TreeNode[] = [
   // 1. Pages
   {
     id: "pages.list", label: "Which pages", component: 1, topic: "Features", blocks: true, aggregate: true,
-    keywords: PAGE_NAMES, specific: "mention", hours: 3,
+    keywords: PAGES.words, patterns: PAGES.patterns, loose: PAGES.loose, specific: "mention", hours: 3,
     ask: {
       short: "Which pages do you need: Home, About, Contact, Services, anything else?",
       email: "Which pages should the site have (for example Home, About, Services, Contact)? A rough list is fine.",
@@ -14,8 +24,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "pages.count", label: "How many pages", component: 1, topic: "Features", blocks: false,
-    keywords: ["single page", "single-page", "one pager", "one-pager", "one page"],
-    patterns: ["\\d{1,3}\\s*(?:-|–|to)?\\s*\\d{0,3}\\s*pages?", "(?:a few|some|several|many|couple of|few|handful of|lots of|bunch of)\\s+(?:more\\s+)?pages"],
+    keywords: PAGE_COUNT.words, patterns: PAGE_COUNT.patterns, loose: PAGE_COUNT.loose,
     askKeywords: ["how many pages","how many"],
     specific: "count", hours: 0,
     ask: {
@@ -26,8 +35,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 2. Features
   {
     id: "features.core", label: "What the site must do", component: 2, topic: "Features", blocks: true, aggregate: true,
-    keywords: ["booking", "appointments", "login", "sign up", "signup", "register", "search", "contact form", "form", "newsletter", "subscribe", "chat", "whatsapp button", "payments", "online payment", "cms", "gallery", "map", "reviews", "membership", "dashboard", "calendar", "quote request", "enquiry", "inquiry", "online ordering", "order online", "online orders", "take orders"],
-    patterns: ["order(?:s|ing)?\\s+(?:[a-z]+\\s+){0,2}online"],
+    keywords: SITE_FEATURES.words, patterns: SITE_FEATURES.patterns, loose: SITE_FEATURES.loose,
     specific: "mention", hours: 4,
     ask: {
       short: "What must the site do for visitors: book, buy, contact, sign up, something else?",
@@ -36,7 +44,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "features.edit", label: "Who edits content later", component: 2, topic: "Features", blocks: false,
-    keywords: ["edit it myself", "update it myself", "admin panel", "cms", "wordpress", "easy to update", "update the content", "change the text", "edit the content", "manage the content"],
+    keywords: EDITING.words, patterns: EDITING.patterns, loose: EDITING.loose,
     specific: "mention",
     ask: {
       short: "After launch, will you update the content yourself, or should I?",
@@ -46,9 +54,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 3. Look
   {
     id: "look.style", label: "Look and feel", component: 3, topic: "Look", blocks: true, aggregate: true,
-    keywords: ["modern", "clean", "minimal", "minimalist", "colourful", "colorful", "bold", "premium", "elegant", "playful", "professional", "classic", "colours", "colors", "colour", "color", "palette", "theme", "style", "look and feel", "vibe", "font", "fonts", "dark mode", "reference", "inspiration", "sleek", "trendy", "fresh", "natural", "calm", "calming", "cosy", "cozy", "warm", "friendly", "luxurious", "luxury", "rustic", "vintage", "soft",
-      "navy", "cream", "beige", "white", "black", "red", "blue", "green", "yellow", "orange", "purple", "pink", "gold", "teal", "maroon", "pastel", "earthy"],
-    patterns: ["looks?\\s+(?:like|and feel|more|very)"],
+    keywords: LOOK.words, patterns: LOOK.patterns, loose: LOOK.loose,
     specific: "look", hours: 0,
     ask: {
       short: "Any colours, a site you like, or a style (e.g. minimal white vs bold)? A link is perfect.",
@@ -57,7 +63,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "look.logo", label: "Logo and brand", component: 3, topic: "Assets", blocks: false,
-    keywords: ["logo", "brand guidelines", "brand kit", "brand colours", "brand colors", "branding"], specific: "owner",
+    keywords: LOGO.words, patterns: LOGO.patterns, loose: LOGO.loose, specific: "owner",
     ask: {
       short: "Do you have a logo and brand colours, or should I make a simple one?",
       email: "Do you already have a logo and brand colours or fonts? If not, should I design a simple one?",
@@ -66,7 +72,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 4. Content
   {
     id: "content.text", label: "Text and copy", component: 4, topic: "Assets", blocks: true,
-    keywords: ["content", "text", "copy", "copywriting", "copywriter", "write-up", "descriptions", "wording", "articles", "blog posts"],
+    keywords: TEXT.words, patterns: TEXT.patterns, loose: TEXT.loose,
     specific: "owner", hours: 0,
     ask: {
       short: "Who writes the text for the pages: you or me? When can I have it?",
@@ -75,7 +81,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "content.images", label: "Photos and images", component: 4, topic: "Assets", blocks: true,
-    keywords: ["photos", "photo", "pictures", "images", "image", "stock photos", "photoshoot", "photo shoot", "product photos", "videos", "video"],
+    keywords: IMAGES.words, patterns: IMAGES.patterns, loose: IMAGES.loose,
     specific: "owner", hours: 0,
     ask: {
       short: "Do you have photos, or should I use stock images?",
@@ -85,8 +91,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 5. Deadline
   {
     id: "deadline.date", label: "Deadline", component: 5, topic: "Deadline", blocks: true,
-    keywords: ["deadline", "launch", "go live", "going live", "live by", "due", "ready by", "need it by", "delivered by", "by the end of", "asap", "soon", "urgent", "timeline"],
-    patterns: ["\\b(?:by|before|until|till)\\s+(?:the\\s+)?(?:\\d|next|end|tomorrow|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"],
+    keywords: DEADLINE.words, patterns: DEADLINE.patterns, loose: DEADLINE.loose,
     askKeywords: ["when","what date","by when","date","live","launch","deadline","timeline","how soon","how fast"],
     specific: "date",
     ask: {
@@ -97,7 +102,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 6. Budget and payment
   {
     id: "budget.amount", label: "Budget", component: 6, topic: "Payment", blocks: true,
-    keywords: ["budget", "price", "cost", "quote", "rate", "charge", "pay you", "spend", "afford", "fees"],
+    keywords: BUDGET.words, patterns: BUDGET.patterns, loose: BUDGET.loose,
     askKeywords: ["how much","range","spend","afford","budget","price"],
     specific: "amount", hours: 0,
     ask: {
@@ -107,7 +112,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "payment.terms", label: "Payment terms", component: 6, topic: "Payment", blocks: true,
-    keywords: ["deposit", "advance", "upfront", "up front", "milestone", "milestones", "instalments", "installments", "on delivery", "half now", "50-50", "50/50", "invoice", "net 15", "net 30", "pay in parts", "payment terms", "payment schedule"],
+    keywords: TERMS.words, patterns: TERMS.patterns, loose: TERMS.loose,
     askKeywords: ["pay","payment","deposit","upfront","advance","milestone"],
     specific: "terms",
     ask: {
@@ -118,8 +123,7 @@ export const COMMON_NODES: TreeNode[] = [
   // 7. Hosting and domain
   {
     id: "hosting.domain", label: "Domain name", component: 7, topic: "Hosting", blocks: true,
-    keywords: ["domain", "domain name", "url", "website name", "web address"],
-    patterns: ["(?<![@\\w.-])(?<!(?:like|similar to|such as|inspired by|as in|e\\.g\\.|see|check out|look at|looks like|feel like)\\s)[a-z0-9-]{3,}\\.(?:com|in|co\\.in|org|net|io|co|shop|store)\\b"],
+    keywords: DOMAIN.words, patterns: DOMAIN.patterns, loose: DOMAIN.loose,
     specific: "domain",
     ask: {
       short: "Do you already own a domain name, or should we buy one?",
@@ -128,9 +132,9 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "hosting.hosting", label: "Hosting", component: 7, topic: "Hosting", blocks: true,
-    keywords: ["hosting", "host it", "hosted", "server", "godaddy", "hostinger", "bluehost", "aws", "vercel", "netlify", "wix", "squarespace", "shopify", "wordpress"],
+    keywords: HOSTING.words, patterns: HOSTING.patterns, loose: HOSTING.loose,
     specific: "choice",
-    options: ["godaddy", "hostinger", "bluehost", "aws", "vercel", "netlify", "wix", "squarespace", "shopify", "wordpress", "your choice", "you decide", "you choose", "you pick", "already have hosting", "already have a host", "existing hosting", "my hosting", "we have hosting", "i have hosting", "shared hosting", "your call"],
+    options: HOSTING_ANSWERS,
     ask: {
       short: "Do you already have hosting, or should I set it up for you?",
       email: "Do you already have web hosting? If not, should I recommend and set one up, and who will pay for it?",
@@ -139,9 +143,9 @@ export const COMMON_NODES: TreeNode[] = [
   // 8. Revisions and sign-off
   {
     id: "revisions.rounds", label: "Rounds of changes", component: 8, topic: "Payment", blocks: true,
-    keywords: ["revisions", "revision", "changes", "rounds", "round of", "edits", "tweaks", "modifications", "amendments", "unlimited changes"],
+    keywords: REVISIONS.words, patterns: REVISIONS.patterns, loose: REVISIONS.loose,
     askKeywords: ["how many rounds","how many revisions","rounds","revisions","changes"],
-    specific: "count_or_choice", options: ["unlimited", "as many as needed", "no limit"],
+    specific: "count_or_choice", options: REVISION_ANSWERS,
     ask: {
       short: "How many rounds of changes are included: 1 / 2 / 3 / not sure?",
       email: "How many rounds of changes would you like included? I usually include two, with further rounds charged separately.",
@@ -149,7 +153,7 @@ export const COMMON_NODES: TreeNode[] = [
   },
   {
     id: "signoff.approver", label: "Who approves", component: 8, topic: "Deadline", blocks: true,
-    keywords: ["approve", "approval", "sign off", "sign-off", "signoff", "final say", "decision maker", "decide", "decides", "final approval", "give the go ahead", "go-ahead", "feedback from"],
+    keywords: APPROVER.words, patterns: APPROVER.patterns, loose: APPROVER.loose,
     specific: "owner",
     ask: {
       short: "Who gives the final approval, just you or someone else too?",

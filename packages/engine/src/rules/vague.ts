@@ -11,6 +11,8 @@ interface Entry {
 export const VAGUE_LEXICON: Entry[] = [
   { term: "modern", category: "style", fix: "Modern like: A) minimal and white, B) bold and colourful, C) show me examples?" },
   { term: "clean", category: "style", fix: "Clean like: A) lots of white space, B) few colours, C) show me a site you like?" },
+  { term: "aesthetic", category: "style", fix: "Aesthetic like: A) soft and minimal, B) dark and moody, C) show me a site you like?" },
+  { term: "classy", category: "style", fix: "Classy like: A) dark with gold, B) white and simple, C) show me a site you like?" },
   { term: "nice", category: "quality", fix: "Which site do you think looks nice? Send one or two links." },
   { term: "simple", category: "style", fix: "Simple means: A) one page, B) few pages, C) few options per page?" },
   { term: "professional", category: "style", fix: "Professional like: A) corporate and formal, B) friendly and warm, C) show me examples?" },

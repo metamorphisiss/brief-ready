@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { QuoteLines } from "@/components/project/QuoteLines";
+import { QuoteMessages } from "@/components/project/QuoteMessages";
 import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { ChevronDownIcon } from "@/components/ui/icons";
@@ -60,7 +62,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
   const patchRow = (id: string, patch: Partial<Milestone>) => savePlan(plan.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   return (
-    <Card tone="plain" className="flex flex-col gap-4">
+    <Card tone="plain" className="@container flex flex-col gap-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span className="flex flex-wrap items-center gap-3">
           <MonoLabel>Quote and payment plan</MonoLabel>
@@ -81,7 +83,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
             </p>
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-end gap-3 @sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-[0.9375rem]">
               Pages to price
               <input type="number" min={0} value={pages} onChange={(e) => setQuote(project.id, { pages: num(e.target.value) })} className={field} />
@@ -92,40 +94,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
             </label>
           </div>
 
-          <table className="w-full text-left text-[1rem]">
-            <caption className="sr-only">Quote lines with their working</caption>
-            <thead>
-              <tr className="mono-label"><th className="py-2 font-medium">Item</th><th className="py-2 font-medium">Working</th><th className="py-2 text-right font-medium">Amount</th></tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {q.lines.length === 0 ? (
-                <tr><td colSpan={3} className="py-3 text-mute">Nothing the client confirmed can be priced yet.</td></tr>
-              ) : (
-                q.lines.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2.5 pr-3">{l.label}</td>
-                    <td className="py-2.5 pr-3 text-mute">{l.working}</td>
-                    <td className="py-2.5 text-right font-semibold">{inr(l.amount)}</td>
-                  </tr>
-                ))
-              )}
-              {q.rush ? <tr><td className="py-2.5">Rush (tight deadline)</td><td className="py-2.5 text-mute">{Math.round(prefs.quote.rushFactor * 100)}% on top</td><td className="py-2.5 text-right font-semibold">{inr(q.rush)}</td></tr> : null}
-              {q.extras ? <tr><td className="py-2.5">Extra revision rounds</td><td className="py-2.5 text-mute">{rounds - prefs.quote.includedRevisions} × {prefs.quote.revisionFee}</td><td className="py-2.5 text-right font-semibold">{inr(q.extras)}</td></tr> : null}
-              {q.tax ? <tr><td className="py-2.5">Tax</td><td className="py-2.5 text-mute">{prefs.quote.taxPct}%</td><td className="py-2.5 text-right font-semibold">{inr(q.tax)}</td></tr> : null}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-ink"><th scope="row" colSpan={2} className="py-3 text-[1.125rem]">Total</th><td className="py-3 text-right font-display text-[1.5rem] font-bold">{inr(q.total)}</td></tr>
-            </tfoot>
-          </table>
-
-          {q.notIncluded.length ? (
-            <div className="rounded-btn border border-dashed border-ink/40 p-4">
-              <p className="mono-label">Not included until confirmed</p>
-              <ul className="mt-2 flex flex-col gap-1 text-[0.9375rem]">
-                {q.notIncluded.map((x) => <li key={x.id}><b>{x.label}</b> <span className="text-mute">· {x.why}</span></li>)}
-              </ul>
-            </div>
-          ) : null}
+          <QuoteLines q={q} rounds={rounds} settings={prefs.quote} />
 
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={copy}>Copy as text</Button>
@@ -134,6 +103,8 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
             {!accepted ? <Button variant="dark" onClick={accept} disabled={q.total <= 0}>Accept quote → Active</Button> : null}
           </div>
 
+          {q.total > 0 && !accepted ? <QuoteMessages project={project} q={q} /> : null}
+
           {accepted ? (
             <div className="flex flex-col gap-3 border-t border-line pt-5">
               <MonoLabel>Payment plan</MonoLabel>
@@ -141,7 +112,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
                 {plan.map((m) => {
                   const st = milestoneState(m, today());
                   return (
-                    <li key={m.id} className={cn("grid items-end gap-3 rounded-btn border p-3 sm:grid-cols-[1.2fr_5rem_6.875rem_9.375rem_8.125rem_auto]", st === "overdue" ? "border-watermelon bg-white/50" : "border-line bg-white/60")}>
+                    <li key={m.id} className={cn("grid items-end gap-3 rounded-btn border p-3 @sm:grid-cols-2 @3xl:grid-cols-[1.2fr_5rem_6.875rem_9.375rem_8.125rem_auto]", st === "overdue" ? "border-watermelon bg-white/50" : "border-line bg-white/60")}>
                       <label className="flex flex-col gap-1 text-[0.875rem] text-mute">Row<input value={m.label} onChange={(e) => patchRow(m.id, { label: e.target.value })} className={cn(field, "text-ink")} /></label>
                       <label className="flex flex-col gap-1 text-[0.875rem] text-mute">%<input type="number" min={0} max={100} value={m.pct} onChange={(e) => patchRow(m.id, { pct: num(e.target.value) })} className={cn(field, "text-ink")} /></label>
                       <p className="pb-2.5 text-[1.125rem] font-semibold">{inr(m.amount)}</p>

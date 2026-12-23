@@ -33,7 +33,7 @@ export function DataCard() {
   return (
     <Card tone="plain" className="flex flex-col gap-4">
       <MonoLabel>Your data</MonoLabel>
-      <p className="max-w-2xl text-[0.9375rem]">
+      <p className="text-[0.9375rem]">
         {count} {count === 1 ? "project is" : "projects are"} {where}. Export a copy any time. Deleting removes every project, quote and payment plan {synced ? "from your account and this browser" : "from this browser"} and cannot be undone.
       </p>
       <div className="flex flex-wrap items-center gap-3">

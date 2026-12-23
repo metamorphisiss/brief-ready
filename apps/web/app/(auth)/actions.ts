@@ -82,12 +82,19 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     ...parsed.data,
     options: {
       emailRedirectTo: `${await origin()}/auth/callback`,
-      data: { name },
+      data: { name, needs_setup: true },
     },
   });
   if (error) return { error: error.message, email: parsed.data.email };
   if (data.session) redirect("/home");
   return { message: "Check your email to confirm your account, then log in." };
+}
+
+/** The one-time setup screen is done: do not send this account there again. */
+export async function finishSetup() {
+  const supabase = await createClient();
+  if (supabase) await supabase.auth.updateUser({ data: { needs_setup: false } });
+  redirect("/home");
 }
 
 export async function signOut() {

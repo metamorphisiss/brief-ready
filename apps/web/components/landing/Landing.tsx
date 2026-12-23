@@ -122,10 +122,10 @@ function Hero() {
 /* ---------- the four steps ---------- */
 
 const STEPS = [
-  { n: "01", title: "Paste anything", body: "An email thread, a WhatsApp chat, your own notes. Noise is filtered and personal details are hidden." },
-  { n: "02", title: "Every point has a quote", body: "Click a card and the client's exact words light up in the original." },
-  { n: "03", title: "Ask in one message", body: "Short questions, by topic, ready for WhatsApp, Slack or email." },
-  { n: "04", title: "Versions remember", body: "See what the client said before, and when it changed." },
+  { n: "01", title: "Paste the message", body: "An email thread, a WhatsApp chat, your own notes. Noise is filtered and personal details are hidden." },
+  { n: "02", title: "See the proof", body: "Click a card and the client's exact words light up in the original." },
+  { n: "03", title: "Ask the client", body: "Short questions, by topic, ready for WhatsApp, Slack or email." },
+  { n: "04", title: "Track changes", body: "See what the client said before, and when it changed." },
 ];
 
 function Steps() {
@@ -154,7 +154,7 @@ const VAGUE = "ASAP? ✦ modern? ✦ soon? ✦ a few pages? ✦ clean look? ✦ 
 function Marquee() {
   return (
     <section aria-label="Vague words BriefReady turns into questions" className="pb-10">
-      <p className="page-x mono-label text-center !text-[clamp(1rem,1.35vw,1.625rem)] leading-snug !text-land-cream">Words that quietly cost you a quote. Each becomes a question, not an assumption.</p>
+      <p className="page-x mono-label text-center !text-[clamp(1rem,1.35vw,1.625rem)] leading-snug !text-land-cream">Vague words we turn into questions</p>
       {/* the component's drawing is taller than its wave, so trim the empty top and bottom */}
       <div className="overflow-hidden">
         <TextLoop
@@ -196,7 +196,7 @@ function Worked() {
       <Reveal>
         <p className={SECTION_LABEL}>How a point gets its label</p>
         <h2 className={SECTION_TITLE}>
-          Five questions. The first &ldquo;no&rdquo; decides.
+          The five checks
         </h2>
         <p className="mt-6 max-w-lg text-xl leading-relaxed text-land-mute">
           Code asks them in order, the same way every time. The AI can suggest a quote, but it never decides a label.
@@ -264,7 +264,7 @@ function Readiness() {
       <Reveal className="grid items-center gap-10 rounded-panel bg-land-card p-8 md:p-12 lg:grid-cols-[1fr_1.1fr]">
         <div>
           <p className={SECTION_LABEL}>Readiness</p>
-          <h2 className={SECTION_TITLE}>Ready to quote when all 8 are settled.</h2>
+          <h2 className={SECTION_TITLE}>The 8 things a quote needs</h2>
           <p className="mt-5 max-w-md text-xl leading-relaxed text-land-mute">Counted by code, not by AI. A reply moves only the row it answers.</p>
         </div>
         <div>
@@ -297,8 +297,8 @@ function Readiness() {
 /* ---------- privacy ---------- */
 
 const TRUST = [
-  { t: "Masked first", d: "Names, phones and emails become tokens like [PERSON_1] in your browser, before anything else reads the text." },
-  { t: "Code decides", d: "The AI can suggest a quote. If it is not in the original text, the point is not confirmed." },
+  { t: "Personal details hidden", d: "Names, phones and emails become tokens like [PERSON_1] in your browser, before anything else reads the text." },
+  { t: "Code sets the labels", d: "The AI can suggest a quote. If it is not in the original text, the point is not confirmed." },
   { t: "Works without AI", d: "If the AI is down, or you turn it off, the rules and checks still run." },
 ];
 
@@ -309,7 +309,7 @@ function Privacy() {
     <section id="privacy" className="mx-auto w-full scroll-mt-24 page-x">
       <Reveal>
         <p className={SECTION_LABEL}>Privacy</p>
-        <h2 className={cn(SECTION_TITLE, "md:whitespace-nowrap")}>Rules decide. AI assists. You approve.</h2>
+        <h2 className={cn(SECTION_TITLE, "md:whitespace-nowrap")}>What the AI can and can&apos;t do</h2>
       </Reveal>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {TRUST.map((x, i) => {
@@ -385,7 +385,7 @@ export function Landing() {
         <FinalCta />
         <footer className="mx-auto flex w-full flex-wrap items-center justify-between gap-4 border-t border-land-line page-x py-8 text-[0.9375rem] text-land-mute">
           <span className="inline-flex items-center gap-2 font-display text-[1.375rem] font-bold tracking-[-0.04em] text-land-cream"><LogoMark /><span>Brief<span className="text-land-orange">Ready</span></span></span>
-          <span>Rules decide · AI assists · You approve</span>
+          <span>Never let an assumption pass as a requirement</span>
         </footer>
       </main>
     </ClickSpark>

@@ -109,11 +109,10 @@ export function applyProviderOutput(a: Analysis, ctx: CheckContext, prepared: Pr
   });
   if (out.discarded) return null;
   const before = a.evaluation.byId;
-  const changed = out.evaluation.nodes
-    .filter((n) => {
-      const b = before[n.id];
-      return b.state !== n.state || b.evidences.length !== n.evidences.length || (n.fromAi && !b.fromAi);
-    })
-    .map((n) => n.id);
+  const changed = Object.keys(before).filter((id) => {
+    const b = before[id];
+    const n = out.evaluation.byId[id];
+    return !n || b.state !== n.state || b.evidences.length !== n.evidences.length || (n.fromAi && !b.fromAi);
+  });
   return { evaluation: out.evaluation, extraction: { ...a.extraction, deliverables: deliverablesOf(out.evaluation) }, notes: out.notes, changed };
 }

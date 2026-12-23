@@ -1,5 +1,5 @@
 import type { Analysis } from "./analyse";
-import type { NodeResult } from "./tree/evaluate";
+import { saidList, saidWords, type NodeResult } from "./tree/evaluate";
 import type { NodeState } from "./types";
 
 export interface BriefLine {
@@ -8,6 +8,8 @@ export interface BriefLine {
   text: string;
   state: NodeState | "info";
   nodeId?: string;
+  /** The separate things the client said, when the text joins more than one. */
+  items?: string[];
   /** The client's exact words behind it, when there are any. */
   quote?: string;
   /** True for "To be confirmed" lines (shown with a lemon marker). */
@@ -17,6 +19,8 @@ export interface BriefLine {
 export interface BriefSection {
   id: string;
   title: string;
+  /** The heading this section sits under, shared with its neighbours. */
+  group?: string;
   lines: BriefLine[];
   /** The user's own text for this section. It replaces the generated lines and survives re-analysis. */
   override?: string;
@@ -35,9 +39,9 @@ export interface BriefMeta {
 
 export const TBC = "To be confirmed";
 
-const SECTIONS: { id: string; title: string; nodes: (n: NodeResult) => boolean }[] = [
-  { id: "pages", title: "Pages", nodes: (n) => n.component === 1 },
-  { id: "features", title: "Features", nodes: (n) => n.component === 2 },
+const SECTIONS: { id: string; title: string; group?: string; nodes: (n: NodeResult) => boolean }[] = [
+  { id: "pages", title: "Pages", group: "Deliverables", nodes: (n) => n.component === 1 },
+  { id: "features", title: "Features", group: "Deliverables", nodes: (n) => n.component === 2 },
   { id: "look", title: "Look", nodes: (n) => n.component === 3 },
   { id: "content", title: "Content", nodes: (n) => n.component === 4 },
   { id: "timeline", title: "Timeline", nodes: (n) => n.component === 5 },
@@ -63,9 +67,11 @@ export function formatValue(value: string): string {
 }
 
 function lineFor(n: NodeResult): BriefLine {
-  const quote = n.evidence?.quote;
+  const quote = n.state === "confirmed" ? saidWords(n) || undefined : n.evidence?.quote;
   if (n.state === "confirmed") {
-    return { label: n.label, text: n.value ? formatValue(n.value) : (quote ?? ""), state: n.state, nodeId: n.id, quote, tbc: false };
+    const said = n.value ? [] : saidList(n);
+    const items = said.length > 1 ? said : undefined;
+    return { label: n.label, text: n.value ? formatValue(n.value) : (quote ?? ""), items, state: n.state, nodeId: n.id, quote, tbc: false };
   }
   if (n.state === "ruled_out") {
     return { label: n.label, text: "Not needed", state: n.state, nodeId: n.id, quote, tbc: false };
@@ -93,25 +99,13 @@ export function buildBrief(a: Analysis, meta: BriefMeta, overrides: Record<strin
     ],
   });
 
-  sections.push({
-    id: "deliverables",
-    title: "Deliverables",
-    lines: a.extraction.deliverables.length
-      ? a.extraction.deliverables.map((d) => ({
-          label: d.label,
-          text: d.value ? formatValue(d.value) : d.quote,
-          state: "confirmed" as const,
-          nodeId: d.nodeId,
-          quote: d.quote,
-          tbc: false,
-        }))
-      : [{ label: "Deliverables", text: TBC, state: "missing" as const, tbc: true }],
-  });
+  // pages and features are the deliverables; a section of its own only holds text the user wrote there
+  if (overrides.deliverables !== undefined) sections.push({ id: "deliverables", title: "Deliverables", lines: [] });
 
   for (const s of SECTIONS) {
     const inSection = nodes.filter(s.nodes);
     const lines = inSection.filter((n) => n.blocks || n.state !== "missing").map(lineFor);
-    sections.push({ id: s.id, title: s.title, lines });
+    sections.push({ id: s.id, title: s.title, group: s.group, lines });
   }
 
   sections.push({
@@ -150,19 +144,28 @@ function sectionBody(s: BriefSection, md: boolean): string[] {
   });
 }
 
+/** True for the first section of a group, which carries the group's heading. */
+export const opensGroup = (b: Brief, i: number) => {
+  const group = b.sections[i].group;
+  const before = b.sections[i - 1];
+  return group !== undefined && before?.group !== group && before?.title !== group;
+};
+
 export function briefToText(b: Brief): string {
-  return [b.title, "", ...b.sections.flatMap((s) => [s.title.toUpperCase(), ...sectionBody(s, false), ""])].join("\n").trimEnd();
+  const body = b.sections.flatMap((s, i) => [...(opensGroup(b, i) ? [s.group!.toUpperCase()] : []), s.title.toUpperCase(), ...sectionBody(s, false), ""]);
+  return [b.title, "", ...body].join("\n").trimEnd();
 }
 
 export function briefToMarkdown(b: Brief): string {
-  return [`# ${b.title}`, "", ...b.sections.flatMap((s) => [`## ${s.title}`, "", ...sectionBody(s, true), ""])].join("\n").trimEnd();
+  const body = b.sections.flatMap((s, i) => [...(opensGroup(b, i) ? [`## ${s.group}`, ""] : []), `${s.group ? "###" : "##"} ${s.title}`, "", ...sectionBody(s, true), ""]);
+  return [`# ${b.title}`, "", ...body].join("\n").trimEnd();
 }
 
 /** Confirmed items are tick-able deliverables; anything Missing or Unclear is an open item. */
 export function checklistText(a: Analysis): string {
   const lines: string[] = [];
   for (const n of a.evaluation.nodes) {
-    if (n.state === "confirmed") lines.push(`[x] ${n.label}: ${n.value ? formatValue(n.value) : (n.evidence?.quote ?? "")}`);
+    if (n.state === "confirmed") lines.push(`[x] ${n.label}: ${n.value ? formatValue(n.value) : saidWords(n)}`);
     else if ((n.state === "missing" || n.state === "unclear") && (n.blocks || n.state === "unclear")) lines.push(`[ ] ${n.label}: ${TBC}`);
   }
   return lines.join("\n");

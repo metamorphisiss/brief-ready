@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
-import { prepareAiCheck, type Analysis } from "@/lib/engine";
+import { prepareAiCheck, type Analysis, type NodeResult } from "@/lib/engine";
 import { runAiCheck } from "@/lib/ai/client";
 import { useAiPrefs, type AiPrefs } from "@/lib/ai/prefs";
 import { setProjectAi, type Project } from "@/lib/projects";
@@ -27,7 +27,7 @@ const destination = (p: AiPrefs) =>
  * never changes anything unless the quotes it returns are found, word for word, in the original.
  * `rules` is the rules-only analysis: the AI step always starts from it.
  */
-export function AiBar({ project, rules, ai }: { project: Project; rules: Analysis; ai: AiState }) {
+export function AiBar({ project, rules, ai, unsure }: { project: Project; rules: Analysis; ai: AiState; unsure: NodeResult[] }) {
   const prefs = useAiPrefs();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -75,8 +75,17 @@ export function AiBar({ project, rules, ai }: { project: Project; rules: Analysi
       <div className="min-w-0 flex-1">
         <p className="text-[0.9375rem]" aria-live="polite">
           {busy ? <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-watermelon" aria-hidden /> : null}
-          {line}
+          {line}{" "}
+          <Link href="/settings" className="font-semibold underline underline-offset-4">
+            {prefs.mode === "hosted" ? "Free chain" : prefs.mode === "own" ? "My own key" : prefs.mode === "local" ? "Local model" : "Off"} · change
+          </Link>
         </p>
+        {unsure.length > 0 && !busy ? (
+          <p role="status" className="mt-2 rounded-btn border border-watermelon bg-white/60 px-3 py-2 text-[0.9375rem]">
+            <b>Not sure about {unsure.map((n) => n.label.toLowerCase()).join(", ")}.</b> Those words could mean something else.{" "}
+            {prefs.mode === "off" ? "Turn AI on in Settings to have a model read them, or check them yourself." : "An AI model reads this better: press Check with AI."}
+          </p>
+        ) : null}
         {note && (note.tone === "warn" || ai.status !== "fresh") ? (
           <p role="status" className={"mt-1 text-[0.875rem] " + (note.tone === "warn" ? "text-watermelon-text" : "text-mute")}>{note.text}</p>
         ) : null}

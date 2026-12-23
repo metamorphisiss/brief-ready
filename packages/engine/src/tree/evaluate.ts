@@ -2,11 +2,17 @@ import { findAmounts } from "../rules/amounts";
 import { findCounts } from "../rules/counts";
 import { findDates } from "../rules/dates";
 import { isNegated } from "../rules/negation";
-import { sentencesOf, type Sentence } from "../rules/sentences";
+import { clausesOf, sentencesOf, type Sentence } from "../rules/sentences";
 import { findVague } from "../rules/vague";
 import type { DateOrder, Evidence, Message, NodeState, VagueHit } from "../types";
 import { nodesFor, type ProjectType } from "./data";
 import { COMPONENTS, type SpecificRule, type TreeNode } from "./types";
+import { LOOK_ANSWER } from "./words/look";
+import { TERMS_ANSWER } from "./words/money";
+import { SHOP_HINTS, SHOP_PHRASES } from "./words/project-type";
+import { DOMAIN_ANSWER } from "./words/setup";
+import { OWNER_ANSWER } from "./words/signoff";
+import { all } from "./words/types";
 
 export interface NodeResult {
   id: string;
@@ -14,6 +20,7 @@ export interface NodeResult {
   component: number;
   topic: TreeNode["topic"];
   blocks: boolean;
+  aggregate?: boolean;
   parent?: string;
   state: NodeState;
   /** The deciding quote, a literal slice of the original paste. */
@@ -27,6 +34,8 @@ export interface NodeResult {
   ask: TreeNode["ask"];
   /** True if the quote came from the AI step (and survived the validator). */
   fromAi?: boolean;
+  /** Every mention could mean something else: never settled, and worth an AI read. */
+  unsure?: boolean;
 }
 
 export interface ComponentStatus {
@@ -64,7 +73,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function keywordSource(k: string): string {
   const flexible = esc(k).replace(/\s+/g, "\\s+");
-  const plural = /^[a-z]{3,}$/i.test(k) ? "(?:s|es)?" : "";
+  const plural = /(?:^|[\s-])[a-z]{3,}$/i.test(k) ? "(?:s|es)?" : "";
   return `${flexible}${plural}`;
 }
 
@@ -100,18 +109,6 @@ function optionHit(node: TreeNode, text: string): boolean {
 
 // ---------- specificity (question 4) ----------
 
-const COLOR_WORDS =
-  "red|blue|navy|green|yellow|orange|purple|pink|black|white|grey|gray|brown|beige|cream|gold|silver|teal|maroon|turquoise|lavender|peach|mint|olive|burgundy|coral|ivory|charcoal|pastel|earthy|neon|monochrome";
-const LOOK_RE = new RegExp(
-  `#[0-9a-f]{3,8}\\b|\\b(?:${COLOR_WORDS})\\b|https?://|www\\.|\\b[a-z0-9-]+\\.(?:com|in|co|io|org|net)/?\\S*|\\b(?:attached|attachment|attaching|moodboard|mood board|brand guidelines|brand kit|style guide|figma|canva|pdf)\\b|\\b(?:font|fonts|typeface|serif|sans|helvetica|arial|poppins|inter|roboto|playfair)\\b|\\b(?:examples?|references?)\\s+(?:below|attached|here|are|:)|\\bas (?:in|shown|per) (?:the )?(?:attached|link|reference)`,
-  "i",
-);
-const OWNER_RE =
-  /\b(?:i|we|my|our|you|u|client|team|designer|developer)\b[^.!?\n]{0,55}\b(?:write|writing|wrote|provide|send|supply|share|give|have|has|already|prepare|handle|take care|ready|design|create|make|shoot|approve|decide|decision|sign off|final|own|bought|got|will do|can do|do)\b|\b(?:will|to|shall) be (?:provided|sent|written|supplied|shared|ready)\b|\bcopywrit|\bcontent writer|\bstock (?:photos?|images?)|\buse stock\b|\b(?:don'?t|do not|dont) have\b|\bno logo\b|\byour (?:choice|call)\b/i;
-const TERMS_RE = /\d{1,3}\s?%|\b(?:deposit|advance|upfront|up front|milestones?|instal?lments?|on delivery|on completion|half|50[-/ ]50|net \d+|in two parts|in 2 parts)\b/i;
-const DOMAIN_RE =
-  /\b[a-z0-9-]{3,}\.(?:com|in|co\.in|org|net|io|co|shop|store|app|dev)\b|\b(?:already (?:have|own|bought|registered)|(?:have|own|got) (?:a |the |my |our )?domain|(?:i'?ll|we'?ll|i will|we will) (?:buy|register|get)|(?:you|u) (?:can |should |could )?(?:buy|register|get)|please (?:buy|register)|need to (?:buy|register|get)|buy (?:one|it|the domain)|domain is)\b/i;
-
 export interface SpecificResult {
   ok: boolean;
   value?: string;
@@ -142,23 +139,21 @@ export function isSpecific(rule: SpecificRule, node: TreeNode, text: string, ref
       return { ok: optionHit(node, text) };
     }
     case "terms":
-      return { ok: TERMS_RE.test(text) };
+      return { ok: TERMS_ANSWER.test(text) };
     case "look":
-      return { ok: LOOK_RE.test(text) };
+      return { ok: LOOK_ANSWER.test(text) };
     case "owner":
-      return { ok: OWNER_RE.test(text) };
+      return { ok: OWNER_ANSWER.test(text) };
     case "domain":
-      return { ok: DOMAIN_RE.test(text) };
+      return { ok: DOMAIN_ANSWER.test(text) };
   }
 }
 
 // ---------- project type ----------
 
 export function detectProjectType(text: string): ProjectType {
-  if (/\b(?:online (?:store|shop)|web ?shop|e-?commerce|sell (?:online|products|things)|add to cart|shopping cart|checkout)\b/i.test(text)) return "ecommerce";
-  const cues = ["shop", "store", "cart", "products", "product", "catalogue", "catalog", "inventory", "orders", "delivery"].filter((w) =>
-    new RegExp(`\\b${w}\\b`, "i").test(text),
-  );
+  if (SHOP_PHRASES.test(text)) return "ecommerce";
+  const cues = SHOP_HINTS.filter((w) => new RegExp(`\\b${w}\\b`, "i").test(text));
   return cues.length >= 3 ? "ecommerce" : "informational";
 }
 
@@ -171,11 +166,75 @@ interface Candidate {
   negated: boolean;
   question: boolean;
   specific: SpecificResult;
-  implicit?: boolean;
+  /** Set when a child's sentence stands in as its parent's evidence: the child that was mentioned. */
+  by?: TreeNode;
+  /** Only doubtful words matched, in a sentence that does not clearly mean the website. */
+  unsure?: boolean;
+}
+
+/** Each thing the client said about a point: every mention for a list such as "what the site must do". */
+export function saidList(n: NodeResult): string[] {
+  const one = n.evidence?.quote ?? "";
+  if (!n.aggregate || n.component > 2) return one ? [one] : [];
+  const all = [...new Set(n.evidences.map((e) => e.quote).filter((q) => !q.endsWith("?")))];
+  return all.length ? all : one ? [one] : [];
+}
+
+export const saidWords = (n: NodeResult): string => saidList(n).join("; ");
+
+/** Sentences that raise a conditional point without answering it. */
+function impliedCandidates(node: TreeNode, sentences: Sentence[]): Candidate[] {
+  const implied = node.impliedBy;
+  if (!implied) return [];
+  // same matching and negation rules as keywords, but never an answer
+  const found = candidatesFor({ ...node, keywords: implied.words, patterns: implied.patterns, loose: implied.loose }, sentences, new Date(0), "DMY");
+  return found.filter((c) => !c.negated && !c.unsure).map((c) => ({ ...c, specific: { ok: false } }));
 }
 
 function toEvidence(s: Sentence): Evidence {
   return { quote: s.text, messageId: s.messageId, start: s.start, end: s.end };
+}
+
+const refDate = (s: Sentence, now: Date) => (s.timestamp ? new Date(s.timestamp.slice(0, 10) + "T00:00:00Z") : now);
+
+/** A neighbouring clause that puts a condition on this one. */
+const CONDITION_BEFORE = /^(?:and |but |so )?(?:if|unless|only if|when|once)\b/i;
+const CONDITION_AFTER = /^(?:and |but |so )?(?:if|unless|only if|except|but|though|although|maybe|not sure|not yet|later)\b/i;
+
+/**
+ * People often type a whole request as one comma-separated sentence. Quote only the clauses that
+ * mention this point, unless cutting the rest would change what they say.
+ */
+function focus(node: TreeNode, c: Candidate, now: Date, order: DateOrder): Sentence {
+  const s = c.sentence;
+  // "Pages: Home, Menu, Contact" is one list under one heading
+  if (c.negated || c.question || /:\s/.test(s.text)) return s;
+  const clauses = clausesOf(s.text);
+  const by = c.by ?? node;
+  // an implied point is mentioned through the words that imply it
+  const re = nodeRegex(by.impliedBy ? { ...by, ...all({ words: by.keywords, patterns: by.patterns }, by.impliedBy) } : by);
+  const text = (i: number) => (clauses[i] ? s.text.slice(clauses[i].start, clauses[i].end) : "");
+  const hits = clauses.map((_, i) => i).filter((i) => {
+    re.lastIndex = 0;
+    // "home" alone is too common to detect pages by, but beside other page names it is one
+    return re.test(text(i)) || (node.id === "pages.list" && /\bhome$/i.test(text(i)));
+  });
+  if (hits.length === 0) return s;
+  const first = hits[0];
+  const last = hits[hits.length - 1];
+  if (CONDITION_BEFORE.test(text(first - 1)) || CONDITION_AFTER.test(text(last + 1))) return s;
+  const from = clauses[first].start;
+  const part = s.text.slice(from, clauses[last].end);
+  const spec = isSpecific(node.specific, node, part, refDate(s, now), order);
+  // the answer (a date, an amount, a choice) sits outside these clauses: keep the sentence
+  if (spec.ok !== c.specific.ok || spec.value !== c.specific.value) return s;
+  return { ...s, text: part, start: s.start + from, end: s.start + from + part.length };
+}
+
+export const UNSURE_NOTE = "Not sure this is about the website. Let the AI read it, or check it yourself.";
+
+function doubtful(node: TreeNode, found: string, sentence: string): boolean {
+  return (node.loose ?? []).some((l) => new RegExp(`^(?:${l.words})$`, "i").test(found.replace(/\s+/g, " ")) && !l.when(sentence));
 }
 
 function candidatesFor(node: TreeNode, sentences: Sentence[], now: Date, order: DateOrder): Candidate[] {
@@ -191,14 +250,16 @@ function candidatesFor(node: TreeNode, sentences: Sentence[], now: Date, order: 
     }
     if (matches.length === 0) continue;
     const negated = matches.every((x) => isNegated(s.text, x.start, x.end));
+    const unsure = matches.every((x) => doubtful(node, s.text.slice(x.start, x.end), s.text));
     const question = s.text.trim().endsWith("?");
-    const ref = s.timestamp ? new Date(Date.UTC(+s.timestamp.slice(0, 4), +s.timestamp.slice(5, 7) - 1, +s.timestamp.slice(8, 10))) : now;
+    const ref = refDate(s, now);
     out.push({
       sentence: s,
       matchStart: matches[0].start,
       matchEnd: matches[0].end,
       negated,
       question,
+      unsure,
       specific: isSpecific(node.specific, node, s.text, ref, order),
     });
   }
@@ -283,7 +344,9 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
     const keyword = candidatesFor(n, sentences, now, order);
     const have = new Set(keyword.map((c) => c.sentence.start));
     const viaReply = replyCandidates(n, messages, sentences, now, order).filter((c) => !have.has(c.sentence.start));
-    cands.set(n.id, [...keyword, ...viaReply].sort((a, b) => a.sentence.order - b.sentence.order));
+    const said = [...keyword, ...viaReply];
+    // a method the client did name always beats the sentence that only implied the question
+    cands.set(n.id, (said.length > 0 ? said : impliedCandidates(n, sentences)).sort((a, b) => a.sentence.order - b.sentence.order));
   }
 
   // A child that was mentioned implies its parent was mentioned (the child's sentence is the parent's evidence).
@@ -295,9 +358,8 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
     const parentCands = cands.get(parent.id) ?? [];
     if (parentCands.length > 0) continue;
     const last = mine[mine.length - 1];
-    const ref = last.sentence.timestamp ? new Date(last.sentence.timestamp.slice(0, 10) + "T00:00:00Z") : now;
     cands.set(parent.id, [
-      { ...last, implicit: true, specific: isSpecific(parent.specific, parent, last.sentence.text, ref, order) },
+      { ...last, by: n, specific: isSpecific(parent.specific, parent, last.sentence.text, refDate(last.sentence, now), order) },
     ]);
   }
 
@@ -307,10 +369,14 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
   const resolve = (n: TreeNode): NodeResult => {
     if (byId[n.id]) return byId[n.id];
     let list = cands.get(n.id) ?? [];
+    // one plain mention outweighs any number of doubtful ones
+    const sure = list.filter((c) => !c.unsure);
+    const unsure = sure.length === 0 && list.length > 0;
+    if (!unsure) list = sure;
     if (n.aggregate) list = list.filter((c) => !c.negated);
     const base: NodeResult = {
-      id: n.id, label: n.label, component: n.component, topic: n.topic, blocks: n.blocks, parent: n.parent,
-      state: "missing", evidences: list.map((c) => toEvidence(c.sentence)), vagueHits: [], ask: n.ask,
+      id: n.id, label: n.label, component: n.component, topic: n.topic, blocks: n.blocks, parent: n.parent, aggregate: n.aggregate,
+      state: "missing", evidences: list.map((c) => toEvidence(focus(n, c, now, order))), vagueHits: [], ask: n.ask,
     };
     byId[n.id] = base;
 
@@ -337,12 +403,22 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
       return base;
     }
 
+    // a doubtful mention is shown with its quote but never settled
+    if (unsure) {
+      base.unsure = true;
+      base.state = "unclear";
+      base.evidence = toEvidence(focus(n, latest, now, order));
+      base.note = UNSURE_NOTE;
+      return base;
+    }
+
     // 3 + 4. A quote exists (always, for rules). Is the answer specific? Prefer the latest specific, non-question sentence.
     const specific = [...list].reverse().find((c) => !c.negated && !c.question && c.specific.ok);
     const chosen = specific ?? latest;
-    base.evidence = toEvidence(chosen.sentence);
-    base.vagueHits = findVague(chosen.sentence.text).map((h) => ({
-      ...h, start: chosen.sentence.start + h.start, end: chosen.sentence.start + h.end,
+    const quoted = focus(n, chosen, now, order);
+    base.evidence = toEvidence(quoted);
+    base.vagueHits = findVague(quoted.text).map((h) => ({
+      ...h, start: quoted.start + h.start, end: quoted.start + h.end,
     }));
     if (!specific) {
       base.state = "unclear";
@@ -365,7 +441,10 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
     return base;
   };
 
-  for (const n of treeNodes) results.push(resolve(n));
+  for (const n of treeNodes) {
+    if (n.conditional && !cands.get(n.id)?.length) continue;
+    results.push(resolve(n));
+  }
   return { projectType, nodes: results, byId, readiness: computeReadiness(results) };
 }
 

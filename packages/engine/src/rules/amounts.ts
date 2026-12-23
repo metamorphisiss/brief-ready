@@ -2,13 +2,13 @@ import type { AmountHit } from "../types";
 import { parseNum } from "./numbers";
 
 const SUFFIX: Record<string, number> = {
-  k: 1_000, thousand: 1_000, l: 100_000, lac: 100_000, lacs: 100_000, lakh: 100_000, lakhs: 100_000,
+  k: 1_000, thousand: 1_000, hazaar: 1_000, hazar: 1_000, l: 100_000, lac: 100_000, lacs: 100_000, lakh: 100_000, lakhs: 100_000,
   cr: 10_000_000, crore: 10_000_000, crores: 10_000_000, m: 1_000_000, mn: 1_000_000, million: 1_000_000,
 };
 
 const CUR_PREFIX = "(?:₹|rs\\.?|inr|\\$|usd|us\\$|€|eur|£|gbp)";
 const NUM = "\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?";
-const SUF = "(?:k|thousand|lakhs?|lacs?|l|crores?|cr|million|mn|m)";
+const SUF = "(?:k|thousand|hazaa?r|lakhs?|lacs?|l|crores?|cr|million|mn|m)";
 const CUR_SUFFIX = "(?:rs\\.?|inr|rupees|usd|dollars|bucks|eur|euros|gbp|pounds)";
 const QUAL = "(?:around|about|approx(?:imately)?|roughly|~|up to|upto|max(?:imum)?|at most|under|below|at least|minimum|min|over|above|more than)";
 

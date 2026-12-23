@@ -10,6 +10,7 @@ import { earningsFor } from "@/lib/earnings";
 import { usePrefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/Button";
 import { analyseProject } from "@/lib/useAnalysis";
+import { AiStrip } from "./AiStrip";
 import { CalendarCard, DOT, Legend } from "./CalendarCard";
 import { FolderCard, NewTile } from "./FolderCard";
 
@@ -128,10 +129,12 @@ export function HomeView() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4 pt-3">
         <h1 className="font-display text-[clamp(2.5rem,4.6vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
-          What needs <span className="text-watermelon-text">you</span> today.
+          Today
         </h1>
         <p className="text-[1.125rem] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
       </div>
+
+      <AiStrip />
 
       <section aria-label="Money strip" className={cn("grid gap-4 sm:grid-cols-3", money.atRisk > 0 && "sm:grid-cols-2 lg:grid-cols-4")}>
         <Stat tone="bg-watermelon" label="Waiting on replies" value={money.waitingOnReplies} money />

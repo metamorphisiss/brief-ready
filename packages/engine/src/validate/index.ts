@@ -87,7 +87,17 @@ export function applyAiResults(
       notes.push({ nodeId: r.nodeId, kind: "ignored", message: "Already settled by the rules." });
       continue;
     }
-    if (!r.mentioned) continue;
+    if (!r.mentioned) {
+      // the rules were unsure and the model finds nothing: take the point back
+      if (node.unsure) {
+        Object.assign(node, { state: "missing", unsure: false, evidence: undefined, evidences: [], vagueHits: [], note: undefined, fromAi: true });
+        if (def.conditional) {
+          nodes.splice(nodes.indexOf(node), 1);
+          delete byId[node.id];
+        }
+      }
+      continue;
+    }
 
     const quote = mask.restore(r.quote);
     const span = locateQuote(original, quote);
@@ -106,6 +116,7 @@ export function applyAiResults(
     }
 
     const exact = original.slice(span.start, span.end);
+    node.unsure = false;
     node.evidence = { quote: exact, messageId: msg.id, start: span.start, end: span.end };
     if (!node.evidences.some((e) => e.start === span.start && e.end === span.end)) node.evidences.push(node.evidence);
     node.fromAi = true;

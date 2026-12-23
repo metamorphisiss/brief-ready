@@ -25,6 +25,8 @@ export interface DraftOptions {
   projectName?: string;
   /** Which page of questions to draft (0 = the first batch, 1 = "Next up"). */
   page?: number;
+  /** Ask exactly these points (node ids) instead of a page of them. */
+  only?: string[];
   /** Optional "please reply by" text, e.g. "Friday 19 Dec". */
   replyBy?: string;
   /** Meet only: the two time slots, typed by the user. */
@@ -134,8 +136,8 @@ export function draftMessage(a: Analysis, o: DraftOptions): Draft {
 
   const all = openQuestions(a, o.topic);
   const limit = MAX_QUESTIONS[o.channel];
-  const batch = all.slice(page * limit, page * limit + limit);
-  const remaining = Math.max(0, all.length - (page * limit + batch.length));
+  const batch = o.only ? all.filter((n) => o.only!.includes(n.id)) : all.slice(page * limit, page * limit + limit);
+  const remaining = Math.max(0, all.length - ((o.only ? 0 : page * limit) + batch.length));
   if (batch.length === 0) {
     return { topic: o.topic, channel: o.channel, subject: undefined, text: "", nodeIds: [], remaining: 0, page, empty: true };
   }
@@ -143,7 +145,8 @@ export function draftMessage(a: Analysis, o: DraftOptions): Draft {
   const body = [
     OPENER[tone](name, o.channel),
     "",
-    LEAD[tone](page === 0 ? understood(a, o.topic) : "", batch.length),
+    // one pointed question needs no recap in front of it
+    LEAD[tone](page === 0 && o.only?.length !== 1 ? understood(a, o.topic) : "", batch.length),
     ...lines,
     "",
     CLOSER[tone](o.replyBy),

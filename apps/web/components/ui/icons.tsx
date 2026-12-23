@@ -50,6 +50,11 @@ export const HomeIcon = (p: P) => (
     <path d="M6 10v9h12v-9" />
   </svg>
 );
+export const RupeeIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 5h10M7 9.5h10M7 5h3a4.5 4.5 0 0 1 0 9H7l8 6" />
+  </svg>
+);
 export const ChartIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 20V11M12 20V5M19 20v-7" />

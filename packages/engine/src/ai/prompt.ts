@@ -8,7 +8,8 @@ Rules:
 3. If the client's words are vague (for example "modern", "soon", "a few"), mark vague and quote them.
 4. If the client says they do not want something, mark ruled_out and quote it.
 5. Tokens like [PERSON_1], [AMOUNT_1] or [DATE_1] are placeholders; keep them unchanged.
-6. Output only JSON that matches the schema.`;
+6. A point counts only when the client means it for this website. Talk about their own products and prices, or about arranging the work with you, is not_mentioned.
+7. Output only JSON that matches the schema.`;
 
 /** Strict JSON schema (Groq and Gemini accept it as is; other providers get it in the prompt text). */
 export const PROVIDER_SCHEMA = {

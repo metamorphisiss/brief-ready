@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { ChartIcon, HomeIcon, PlusIcon, SettingsIcon } from "@/components/ui/icons";
+import { ChartIcon, HomeIcon, PlusIcon, RupeeIcon, SettingsIcon } from "@/components/ui/icons";
 
 const items = [
   { href: "/home", label: "Home", Icon: HomeIcon },
+  { href: "/quote", label: "Quote", Icon: RupeeIcon },
   { href: "/earnings", label: "Earnings", Icon: ChartIcon },
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -26,11 +27,11 @@ export function TopNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[1rem] font-semibold transition-colors",
+              "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-[1rem] lg:px-5 font-semibold transition-colors",
               active ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink hover:bg-white",
             )}
           >
-            <Icon width={20} height={20} />
+            <Icon width={20} height={20} className="hidden lg:block" />
             {label}
           </Link>
         );

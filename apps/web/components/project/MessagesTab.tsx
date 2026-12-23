@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { useToast } from "@/components/ui/Toast";
+import { copyText } from "@/lib/clipboard";
 import { TOPICS, topicCounts, type Analysis, type TopicId } from "@/lib/engine";
 import { markSent, type Project } from "@/lib/projects";
 import { SOURCE_LABEL } from "@/lib/labels";
@@ -16,6 +18,8 @@ type Entry =
 /** One thread per topic: what you drafted, when you sent it, and the replies you pasted back. */
 export function MessagesTab({ project, analysis }: { project: Project; analysis: Analysis }) {
   const counts = topicCounts(analysis);
+  const { toast } = useToast();
+  const copy = async (text: string) => toast((await copyText(text)) ? "Copied" : "Could not copy.");
   const entries = new Map<TopicId | "General", Entry[]>();
   const add = (t: TopicId | "General", e: Entry) => entries.set(t, [...(entries.get(t) ?? []), e]);
   for (const d of project.drafts ?? []) add(d.topic, { kind: "draft", at: d.at, id: d.id, channel: d.channel, text: d.text, sentAt: d.sentAt });
@@ -30,7 +34,7 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
       <Card tone="lemon">
         <MonoLabel tone="lemon">Threads by topic</MonoLabel>
         <p className="mt-2 text-[0.9375rem]">
-          Drafts appear here when you copy or open them from <b>Ask about</b> (on Overview). Mark one as sent to keep the date.
+          Drafts appear here when you copy or open them from <b>Ask the client</b> (on Overview). Mark one as sent to keep the date.
           Paste the client&apos;s reply with the paste bar and pick the topic, and it lands in the same thread.
         </p>
         <p className="mt-2 flex flex-wrap gap-2 text-[0.875rem]">
@@ -71,6 +75,9 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
                     ) : null}
                   </div>
                   <p className="mt-2 line-clamp-6 text-[0.9375rem] whitespace-pre-wrap">{e.text}</p>
+                  {e.kind === "draft" ? (
+                    <Button variant="outline" size="sm" className="mt-3" onClick={() => void copy(e.text)}>Copy again</Button>
+                  ) : null}
                 </li>
               ))}
           </ol>

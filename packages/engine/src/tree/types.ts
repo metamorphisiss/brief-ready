@@ -1,3 +1,5 @@
+import type { Loose, Words } from "./words/types";
+
 export type Topic = "Payment" | "Features" | "Look" | "Assets" | "Hosting" | "Deadline";
 
 /** How a node decides that an answer is specific enough (question 4). */
@@ -24,10 +26,15 @@ export interface TreeNode {
   blocks: boolean;
   /** Broad nodes ("what the site must do"): a negated sentence is not evidence for them, it just does not count. */
   aggregate?: boolean;
+  /** Only exists once it comes up: a brochure site is never asked how visitors pay. */
+  conditional?: boolean;
+  /** Words that raise a conditional point without answering it ("home delivery" means someone has to pay). */
+  impliedBy?: Words;
   keywords: string[];
   /** Extra words that mark a *question* about this point ("what date", "how much"), used for reply context only. */
   askKeywords?: string[];
   patterns?: string[];
+  loose?: Loose[];
   specific: SpecificRule;
   options?: string[];
   ask: { short: string; email: string };

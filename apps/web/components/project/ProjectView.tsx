@@ -75,7 +75,7 @@ function Loaded({ project }: { project: Project }) {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <AiBar project={project} rules={rules} ai={ai} />
+      <AiBar project={project} rules={rules} ai={ai} unsure={analysis.evaluation.nodes.filter((n) => n.unsure)} />
 
       <AiChangedContext.Provider value={changed}>
       <Tabs
@@ -96,26 +96,28 @@ function Loaded({ project }: { project: Project }) {
         <ProjectHeader project={project} readiness={analysis.evaluation.readiness} ms={ms} />
         {tab === "overview" || tab === "features" ? <StatusGuide className="px-1" /> : null}
         {tab === "overview" ? (
-          <div className="grid items-start gap-5 lg:grid-cols-[65fr_35fr]">
+          <div className="flex flex-col gap-5">
+          <div className="grid items-start gap-4 md:grid-cols-3">
+              <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
+              <SummaryCard title="Payment" tone="lavender" nodes={pick(["budget.amount", "payment.terms"])} selectedId={selectedId} onSelect={select} />
+              <SummaryCard title="Hosting" tone="lemon" nodes={pick(["hosting.hosting", "hosting.domain"])} selectedId={selectedId} onSelect={select} />
+            </div>
+          <AskAbout project={project} analysis={analysis} />
+          <div className="grid items-start gap-5 lg:grid-cols-[60fr_40fr]">
             <div className="flex flex-col gap-6">
-              <div className="grid items-start gap-4 md:grid-cols-3">
-                <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
-                <SummaryCard title="Payment" tone="lavender" nodes={pick(["budget.amount", "payment.terms"])} selectedId={selectedId} onSelect={select} />
-                <SummaryCard title="Hosting" tone="lemon" nodes={pick(["hosting.hosting", "hosting.domain"])} selectedId={selectedId} onSelect={select} />
-              </div>
-              <LookCard analysis={analysis} selectedId={selectedId} onSelect={select} boardNote={boardSummary(project.board)} />
               <PointsList title="Pages and features" nodes={[...pageNodes, ...featureNodes]} selectedId={selectedId} onSelect={select} who={who} onShowOriginal={() => setShowOriginal(true)} />
-              <QuoteCard project={project} analysis={analysis} />
               <BriefCard project={project} analysis={analysis} />
               <Section key={String(showOriginal)} title="Original conversation" summary="Their exact words" defaultOpen={showOriginal}>
                 <OriginalCard analysis={analysis} selected={selected} onSelect={select} />
               </Section>
             </div>
             <div className="flex flex-col gap-6 lg:self-start">
-              <AskAbout project={project} analysis={analysis} />
               <ComingUp project={project} analysis={analysis} />
               <ShareCard project={project} analysis={analysis} />
+              <LookCard analysis={analysis} selectedId={selectedId} onSelect={select} boardNote={boardSummary(project.board)} />
+              <QuoteCard project={project} analysis={analysis} />
             </div>
+          </div>
           </div>
         ) : null}
 

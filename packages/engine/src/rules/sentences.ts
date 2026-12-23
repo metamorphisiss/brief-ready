@@ -61,3 +61,18 @@ export function sentencesOf(messages: Message[]): Sentence[] {
   }
   return out;
 }
+
+// a comma or semicolon, or "and" where a new statement starts ("… and shows the menu")
+const CLAUSE_BREAK = /[,;]\s+(?:(?:and|also)\s+)?|\s+and\s+(?=(?:also\s+)?(?:shows?|allows?|lets?|has|have|should|must|looks?|can|we|i|it)\b)/gi;
+
+/** Offsets of the clauses inside one sentence. */
+export function clausesOf(text: string): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  let from = 0;
+  for (const m of text.matchAll(CLAUSE_BREAK)) {
+    if (m.index > from) out.push({ start: from, end: m.index });
+    from = m.index + m[0].length;
+  }
+  if (from < text.length) out.push({ start: from, end: text.length });
+  return out;
+}

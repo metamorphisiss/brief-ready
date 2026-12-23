@@ -22,7 +22,7 @@ export function QuoteSettingsCard() {
   return (
     <Card tone="cantaloupe" className="flex flex-col gap-4">
       <MonoLabel tone="cantaloupe">Quote defaults</MonoLabel>
-      <p className="max-w-2xl text-[0.9375rem]">These start as placeholder numbers. Set your own rates. Every quote shows its working, so the client can see where a price comes from.</p>
+      <p className="text-[0.9375rem]">These start as placeholder numbers. Set your own rates. Every quote shows its working, so the client can see where a price comes from.</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1 text-[0.9375rem] font-semibold">
