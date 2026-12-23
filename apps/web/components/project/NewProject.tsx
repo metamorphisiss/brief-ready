@@ -63,24 +63,24 @@ export function NewProject() {
         An email, a WhatsApp chat or your own notes. You see exactly what will be read before anything is analysed.
       </p>
 
-      <div className="mt-6 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-6 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
       <Card tone="lavender" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="first-paste" className="text-[15px] font-semibold">What did the client send?</label>
+          <label htmlFor="first-paste" className="text-[0.9375rem] font-semibold">What did the client send?</label>
           <textarea
             id="first-paste"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={12}
             placeholder="Paste here…"
-            className="w-full resize-y rounded-btn border border-ink/25 bg-white/70 p-4 text-[17px] leading-snug placeholder:text-mute/70 focus-visible:border-ink"
+            className="w-full resize-y rounded-btn border border-ink/25 bg-white/70 p-4 text-[1.0625rem] leading-snug placeholder:text-mute/70 focus-visible:border-ink"
           />
-          <p className="text-[14px] text-mute">{text.length.toLocaleString()} / 20,000 characters</p>
+          <p className="text-[0.875rem] text-mute">{text.length.toLocaleString()} / 20,000 characters</p>
         </div>
 
         {text.trim() ? (
           <div className="flex flex-wrap items-center gap-3 rounded-btn bg-white/70 p-3">
-            <span className="text-[15px]">
+            <span className="text-[0.9375rem]">
               Looks like a <b>{TYPE_LABEL[projectType].toLowerCase()}</b>.
             </span>
             <span role="radiogroup" aria-label="Project type" className="inline-flex overflow-hidden rounded-btn border border-ink/25">
@@ -91,7 +91,7 @@ export function NewProject() {
                   role="radio"
                   aria-checked={projectType === t}
                   onClick={() => setType(t)}
-                  className={"min-h-11 px-4 text-[15px] font-semibold " + (projectType === t ? "bg-ink text-on-dark" : "hover:bg-ink/5")}
+                  className={"min-h-11 px-4 text-[0.9375rem] font-semibold " + (projectType === t ? "bg-ink text-on-dark" : "hover:bg-ink/5")}
                 >
                   {TYPE_LABEL[t]}
                 </button>
@@ -130,10 +130,10 @@ export function NewProject() {
               ["You ask, they answer", "Open points turn into short questions you can send on WhatsApp, Slack or email."],
             ].map(([t, b], i) => (
               <li key={t} className="flex gap-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink font-mono text-[14px] font-semibold text-on-dark">{i + 1}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink font-mono text-[0.875rem] font-semibold text-on-dark">{i + 1}</span>
                 <span>
-                  <span className="block text-[16px] font-semibold">{t}</span>
-                  <span className="block text-[15px] text-mute">{b}</span>
+                  <span className="block text-[1rem] font-semibold">{t}</span>
+                  <span className="block text-[0.9375rem] text-mute">{b}</span>
                 </span>
               </li>
             ))}
@@ -141,7 +141,7 @@ export function NewProject() {
         </Card>
         <Card tone="cantaloupe">
           <MonoLabel tone="cantaloupe">Private by default</MonoLabel>
-          <p className="mt-3 text-[15px]">
+          <p className="mt-3 text-[0.9375rem]">
             Your paste stays in this browser. The optional AI check hides names, numbers and dates first and shows you what it sends.
           </p>
         </Card>

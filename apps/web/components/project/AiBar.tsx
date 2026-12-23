@@ -70,12 +70,12 @@ export function AiBar({ project, rules, ai }: { project: Project; rules: Analysi
   return (
     <Card tone="plain" className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[15px]" aria-live="polite">
+        <p className="text-[0.9375rem]" aria-live="polite">
           {busy ? <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-watermelon" aria-hidden /> : null}
           {line}
         </p>
         {note && (note.tone === "warn" || ai.status !== "fresh") ? (
-          <p role="status" className={"mt-1 text-[14px] " + (note.tone === "warn" ? "text-watermelon-text" : "text-mute")}>{note.text}</p>
+          <p role="status" className={"mt-1 text-[0.875rem] " + (note.tone === "warn" ? "text-watermelon-text" : "text-mute")}>{note.text}</p>
         ) : null}
       </div>
       {prefs.mode === "off" ? (
@@ -95,7 +95,7 @@ export function AiBar({ project, rules, ai }: { project: Project; rules: Analysi
             </p>
             <div>
               <h3 className="mono-label">Messages ({prep.prepared.payload.messages.length})</h3>
-              <ul className="mt-2 flex max-h-56 flex-col gap-1.5 overflow-auto panel-cream rounded-card border border-line p-3 text-[15px]">
+              <ul className="mt-2 flex max-h-56 flex-col gap-1.5 overflow-auto panel-cream rounded-card border border-line p-3 text-[0.9375rem]">
                 {prep.prepared.payload.messages.map((m) => (
                   <li key={m.id}><span className="font-semibold">{m.role}:</span> {m.text}</li>
                 ))}
@@ -103,10 +103,10 @@ export function AiBar({ project, rules, ai }: { project: Project; rules: Analysi
             </div>
             <div>
               <h3 className="mono-label">Points to look for ({prep.prepared.payload.points.length})</h3>
-              <p className="mt-1 text-[15px] text-mute">{prep.prepared.payload.points.map((p) => p.label).join(", ")}</p>
+              <p className="mt-1 text-[0.9375rem] text-mute">{prep.prepared.payload.points.map((p) => p.label).join(", ")}</p>
             </div>
             {prefs.mode === "hosted" && !prefs.allowTraining ? (
-              <p className="text-[14px] text-mute">Providers that may use free-tier content to improve their products are left out. You can change that in Settings.</p>
+              <p className="text-[0.875rem] text-mute">Providers that may use free-tier content to improve their products are left out. You can change that in Settings.</p>
             ) : null}
             <div className="flex flex-wrap justify-end gap-3">
               <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

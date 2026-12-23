@@ -25,7 +25,7 @@ const TONES: { id: MessageTone; label: string }[] = [
   { id: "formal", label: "Formal" },
 ];
 
-const field = "min-h-11 rounded-btn border border-on-dark/30 bg-ink-2 px-3 text-[15px] text-on-dark placeholder:text-on-dark-mute";
+const field = "min-h-11 rounded-btn border border-on-dark/30 bg-ink-2 px-3 text-[0.9375rem] text-on-dark placeholder:text-on-dark-mute";
 
 /** Ask about: pick a topic, get a ready message (at most 3 questions for chat, 5 for email), copy it or open it. */
 export function AskAbout({ project, analysis }: { project: Project; analysis: Analysis }) {
@@ -97,13 +97,13 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
               aria-pressed={on}
               onClick={() => pick(t)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-chip px-3 text-[15px] font-semibold transition-colors",
+                "inline-flex min-h-11 items-center gap-2 rounded-chip px-3 text-[0.9375rem] font-semibold transition-colors",
                 on ? "bg-lemon text-ink" : "border border-on-dark/30 text-on-dark hover:bg-on-dark/10",
               )}
             >
               {t}
               {n > 0 ? (
-                <span aria-label={`${n} open`} className={cn("grid min-w-5 place-items-center rounded-full px-1 text-[12px]", on ? "bg-ink text-on-dark" : "bg-watermelon text-ink")}>
+                <span aria-label={`${n} open`} className={cn("grid min-w-5 place-items-center rounded-full px-1 text-[0.875rem]", on ? "bg-ink text-on-dark" : "bg-watermelon text-ink")}>
                   {n}
                 </span>
               ) : null}
@@ -121,19 +121,19 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
               role="radio"
               aria-checked={prefs.channel === c.id}
               onClick={() => { setPrefs({ channel: c.id }); setPage(0); }}
-              className={cn("min-h-11 px-3 text-[15px] font-semibold", prefs.channel === c.id ? "bg-on-dark text-ink" : "text-on-dark hover:bg-on-dark/10")}
+              className={cn("min-h-11 px-3 text-[0.9375rem] font-semibold", prefs.channel === c.id ? "bg-on-dark text-ink" : "text-on-dark hover:bg-on-dark/10")}
             >
               {c.label}
             </button>
           ))}
         </span>
-        <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="min-h-11 rounded-btn px-2 text-[14px] font-semibold underline underline-offset-4">
+        <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="min-h-11 rounded-btn px-2 text-[0.875rem] font-semibold underline underline-offset-4">
           {more ? "Fewer options" : "Options"}
         </button>
       </div>
 
       {more ? (
-        <label className="inline-flex items-center gap-2 text-[15px]">
+        <label className="inline-flex items-center gap-2 text-[0.9375rem]">
           <span className="text-on-dark-mute">Tone</span>
           <select value={prefs.tone} onChange={(e) => setPrefs({ tone: e.target.value as MessageTone })} className={field}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
@@ -143,23 +143,23 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
 
       {topic === "Meet" ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-[14px] text-on-dark-mute">
+          <label className="flex flex-col gap-1 text-[0.875rem] text-on-dark-mute">
             First time that suits you
             <input value={slotA} onChange={(e) => setSlotA(e.target.value)} placeholder="Tue 5 pm" className={field} />
           </label>
-          <label className="flex flex-col gap-1 text-[14px] text-on-dark-mute">
+          <label className="flex flex-col gap-1 text-[0.875rem] text-on-dark-mute">
             Second time
             <input value={slotB} onChange={(e) => setSlotB(e.target.value)} placeholder="Thu 11 am" className={field} />
           </label>
         </div>
       ) : !more ? null : (
-        <label className="flex flex-col gap-1 text-[14px] text-on-dark-mute">
+        <label className="flex flex-col gap-1 text-[0.875rem] text-on-dark-mute">
           Reply by (optional)
           <input value={replyBy} onChange={(e) => setReplyBy(e.target.value)} placeholder="Friday 19 Dec" className={field} />
         </label>
       )}
       {prefs.channel === "email" ? (
-        <label className="flex flex-col gap-1 text-[14px] text-on-dark-mute">
+        <label className="flex flex-col gap-1 text-[0.875rem] text-on-dark-mute">
           Your name (signs the email)
           <input value={prefs.myName} onChange={(e) => setPrefs({ myName: e.target.value })} placeholder="Priya" className={field} />
         </label>
@@ -172,7 +172,7 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
       ) : (
         <>
           {prefs.channel === "email" && draft.subject ? (
-            <p className="text-[14px] text-on-dark-mute">Subject: <span className="text-on-dark">{draft.subject}</span></p>
+            <p className="text-[0.875rem] text-on-dark-mute">Subject: <span className="text-on-dark">{draft.subject}</span></p>
           ) : null}
           <label className="sr-only" htmlFor="draft-text">Message draft</label>
           <textarea
@@ -180,22 +180,22 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
             value={text}
             onChange={(e) => setEdited({ base: draft.text, text: e.target.value })}
             rows={Math.min(14, Math.max(6, text.split("\n").length + 1))}
-            className="w-full resize-y rounded-btn bg-on-dark/10 p-4 text-[16px] leading-relaxed text-on-dark focus-visible:outline-lavender"
+            className="w-full resize-y rounded-btn bg-on-dark/10 p-4 text-[1rem] leading-relaxed text-on-dark focus-visible:outline-lavender"
           />
           {draft.remaining > 0 ? (
-            <p className="flex flex-wrap items-center gap-3 text-[14px] text-on-dark-mute">
+            <p className="flex flex-wrap items-center gap-3 text-[0.875rem] text-on-dark-mute">
               {draft.remaining} more {draft.remaining === 1 ? "question" : "questions"} for the next message.
               <button type="button" onClick={() => setPage((p) => p + 1)} className="min-h-9 rounded-btn font-semibold text-lemon underline underline-offset-4">
                 Next up
               </button>
             </p>
           ) : page > 0 ? (
-            <button type="button" onClick={() => setPage(0)} className="min-h-9 self-start text-[14px] font-semibold text-lemon underline underline-offset-4">
+            <button type="button" onClick={() => setPage(0)} className="min-h-9 self-start text-[0.875rem] font-semibold text-lemon underline underline-offset-4">
               Back to the first batch
             </button>
           ) : null}
           {page > 0 && draft.remaining > 0 ? (
-            <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-9 self-start text-[14px] font-semibold text-lemon underline underline-offset-4">
+            <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-9 self-start text-[0.875rem] font-semibold text-lemon underline underline-offset-4">
               Previous batch
             </button>
           ) : null}
@@ -211,7 +211,7 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
                   Open in WhatsApp
                 </a>
               ) : (
-                <span className="text-[14px] text-on-dark-mute">Add a phone number to the project to open WhatsApp. Copy works now.</span>
+                <span className="text-[0.875rem] text-on-dark-mute">Add a phone number to the project to open WhatsApp. Copy works now.</span>
               )
             ) : null}
             {prefs.channel === "email" ? (
@@ -220,13 +220,13 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
                   Open in email
                 </a>
               ) : (
-                <span className="text-[14px] text-on-dark-mute">Add an email address to the project to open your mail app. Copy works now.</span>
+                <span className="text-[0.875rem] text-on-dark-mute">Add an email address to the project to open your mail app. Copy works now.</span>
               )
             ) : null}
-            {prefs.channel === "slack" ? <span className="text-[14px] text-on-dark-mute">Slack is copy only.</span> : null}
+            {prefs.channel === "slack" ? <span className="text-[0.875rem] text-on-dark-mute">Slack is copy only.</span> : null}
           </div>
           {mail?.truncated ? (
-            <p role="status" className="text-[14px] text-lemon">The email link is cut to about 1,800 characters. Use Copy to get the full text.</p>
+            <p role="status" className="text-[0.875rem] text-lemon">The email link is cut to about 1,800 characters. Use Copy to get the full text.</p>
           ) : null}
         </>
       )}

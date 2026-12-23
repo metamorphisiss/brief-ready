@@ -22,8 +22,8 @@ function Stat({ label, value, money, tone }: { label: string; value: number; mon
       {/* the same soft circles as the landing page's call-to-action */}
       <span aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-black/10" style={{ animation: "land-bob 5s ease-in-out infinite" }} />
       <span aria-hidden className="absolute right-16 -bottom-12 size-24 rounded-full bg-black/10" style={{ animation: "land-bob 6s ease-in-out 1s infinite" }} />
-      <p className="mono-label relative !text-[14px] !text-ink">{label}</p>
-      <p className="relative mt-3 font-display text-[clamp(44px,4.4vw,80px)] leading-none font-extrabold tracking-[-0.04em]">
+      <p className="mono-label relative !text-[0.875rem] !text-ink">{label}</p>
+      <p className="relative mt-3 font-display text-[clamp(2.75rem,4.4vw,5rem)] leading-none font-extrabold tracking-[-0.04em]">
         <CountUp key={value} to={value} from={0} duration={0.8} trigger="load" prefix={money ? "₹" : ""} separator="," />
       </p>
     </div>
@@ -55,19 +55,19 @@ function AddReminder({ date, projects, onDone }: { date: string; projects: { id:
       }}
     >
       <p className="mono-label">Add for {new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long" })}</p>
-      <label className="flex flex-col gap-1 text-[15px]">
+      <label className="flex flex-col gap-1 text-[0.9375rem]">
         Project
         <select value={pid} onChange={(e) => setPid(e.target.value)} className="min-h-11 rounded-btn border border-ink/25 bg-card px-3">
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-[15px]">
+      <label className="flex flex-col gap-1 text-[0.9375rem]">
         What
         <select value={kind} onChange={(e) => setKind(e.target.value as ReminderKind)} className="min-h-11 rounded-btn border border-ink/25 bg-card px-3">
           {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-[15px]">
+      <label className="flex flex-col gap-1 text-[0.9375rem]">
         Note (optional)
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Call Rohan about the logo" className="min-h-11 rounded-btn border border-ink/25 bg-card px-3" />
       </label>
@@ -87,7 +87,7 @@ function AgendaGroup({ title, items }: { title: string; items: AgendaEvent[] }) 
       <ul className="mt-2 flex flex-col gap-1">
         {items.map((e) => (
           <li key={e.id}>
-            <Link href={`/p/${e.projectId}`} className="flex min-h-11 items-center gap-3 rounded-btn px-2 text-[16px] hover:bg-ink/5">
+            <Link href={`/p/${e.projectId}`} className="flex min-h-11 items-center gap-3 rounded-btn px-2 text-[1rem] hover:bg-ink/5">
               <i className={cn("size-3 shrink-0 rounded-full", DOT[e.overdue ? "overdue" : e.kind])} />
               <span className="min-w-0 truncate">
                 {e.overdue ? e.label : `${new Date(e.date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${e.label}`}
@@ -124,10 +124,10 @@ export function HomeView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4 pt-3">
-        <h1 className="font-display text-[clamp(40px,4.6vw,88px)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+        <h1 className="font-display text-[clamp(2.5rem,4.6vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
           What needs <span className="text-watermelon-text">you</span> today.
         </h1>
-        <p className="text-[18px] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
+        <p className="text-[1.125rem] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
       </div>
 
       <section aria-label="Money strip" className={cn("grid gap-4 sm:grid-cols-3", money.atRisk > 0 && "sm:grid-cols-2 lg:grid-cols-4")}>
@@ -148,13 +148,13 @@ export function HomeView() {
                   type="button"
                   aria-pressed={filter === s}
                   onClick={() => setFilter(s)}
-                  className={cn("min-h-11 rounded-full border px-5 text-[16px] font-semibold transition-colors", filter === s ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink")}
+                  className={cn("min-h-11 rounded-full border px-5 text-[1rem] font-semibold transition-colors", filter === s ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink")}
                 >
                   {s === "all" ? "All" : STAGE_LABEL[s]} {n}
                 </button>
               );
             })}
-            <span className="ml-auto text-[16px] text-mute">Needs attention first</span>
+            <span className="ml-auto text-[1rem] text-mute">Needs attention first</span>
           </div>
           <div className={cn("grid flex-1 auto-rows-fr grid-cols-[minmax(0,1fr)] gap-5", rows.length > 0 && "md:grid-cols-2 min-[1700px]:grid-cols-3")}>
             {shown.map((r) => <FolderCard key={r.project.id} row={r} />)}
@@ -167,7 +167,7 @@ export function HomeView() {
           {day ? <AddReminder date={day} projects={projects.map((p) => ({ id: p.id, name: p.name }))} onDone={() => setDay(null)} /> : null}
           <section aria-label="Agenda" className="flex flex-col gap-4 panel-cream rounded-card border border-line p-5">
             {overdue.length + week.length === 0 ? (
-              <p className="text-[16px] text-mute">Nothing due this week. Dates appear here when a deadline is confirmed or you mark a message as sent.</p>
+              <p className="text-[1rem] text-mute">Nothing due this week. Dates appear here when a deadline is confirmed or you mark a message as sent.</p>
             ) : (
               <>
                 <AgendaGroup title="Overdue" items={overdue} />

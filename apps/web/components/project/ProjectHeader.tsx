@@ -28,8 +28,8 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
           <nav aria-label="Breadcrumb" className="mono-label">
             <Link href="/home" className="hover:underline">Home</Link>
           </nav>
-          <h1 className="truncate font-display text-[28px] leading-tight font-bold tracking-tight md:text-[32px]">{project.name}</h1>
-          <p className="flex flex-wrap items-center gap-x-2 text-[16px] text-mute">
+          <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2rem]">{project.name}</h1>
+          <p className="flex flex-wrap items-center gap-x-2 text-[1rem] text-mute">
             <span>{project.clientName || "No client name"}{project.contact ? ` · ${project.contact}` : ""}</span>
             <span aria-hidden>·</span>
             <label>
@@ -37,7 +37,7 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
               <select
                 value={project.projectType}
                 onChange={(e) => setProjectType(project.id, e.target.value as Project["projectType"])}
-                className="min-h-9 rounded-chip border border-ink/20 bg-card px-2 text-[15px] font-semibold text-ink"
+                className="min-h-9 rounded-chip border border-ink/20 bg-card px-2 text-[0.9375rem] font-semibold text-ink"
               >
                 <option value="informational">{TYPE_LABEL.informational}</option>
                 <option value="ecommerce">{TYPE_LABEL.ecommerce}</option>
@@ -57,7 +57,7 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
                 aria-current={current ? "step" : undefined}
                 onClick={() => setStage(project.id, s.id)}
                 className={cn(
-                  "min-h-10 rounded-chip px-3.5 text-[15px] font-semibold transition-colors",
+                  "min-h-10 rounded-chip px-3.5 text-[0.9375rem] font-semibold transition-colors",
                   current ? cn(s.on, "border border-ink/20 text-ink", s.id === "paid" && "text-on-dark") : i < at ? "bg-ink/10 text-ink" : "border border-dashed border-ink/35 text-mute hover:border-ink hover:text-ink",
                 )}
               >
@@ -70,7 +70,7 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
       </ol>
 
       <div className="flex flex-col items-start gap-2 md:items-end">
-        <p className="text-[17px] font-semibold">{readiness.settled} of {readiness.total} settled</p>
+        <p className="text-[1.0625rem] font-semibold">{readiness.settled} of {readiness.total} settled</p>
         <Segments settled={readiness.settled} total={readiness.total} />
         <p className="mono-label">read in {Math.max(1, Math.round(ms))} ms · no AI used</p>
       </div>

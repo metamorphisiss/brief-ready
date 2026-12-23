@@ -22,7 +22,7 @@ function Answer({ n }: { n: NodeResult }) {
 function Settle({ n }: { n: NodeResult }) {
   if (n.state === "confirmed" || n.state === "ruled_out") return null;
   return (
-    <p className="mt-1 text-[15px] text-mute">
+    <p className="mt-1 text-[0.9375rem] text-mute">
       <b className="text-ink">To settle:</b> {n.ask.short}
     </p>
   );
@@ -32,14 +32,14 @@ const rowClass = (on: boolean, pulse = "") =>
   cn("-mx-3 rounded-btn border p-3 text-left transition-colors", on ? "border-ink bg-white/80" : "border-transparent hover:border-ink/30 hover:bg-white/40", pulse);
 
 const valueClass = (n: NodeResult) =>
-  n.state === "missing" ? "mt-1 text-[17px] font-medium text-mute" : "mt-1 font-display text-[22px] leading-tight font-bold tracking-tight";
+  n.state === "missing" ? "mt-1 text-[1.0625rem] font-medium text-mute" : "mt-1 font-display text-[1.375rem] leading-tight font-bold tracking-tight";
 
 function SummaryRow({ n, on, onSelect }: { n: NodeResult; on: boolean; onSelect: (id: string) => void }) {
   const pulse = usePulse(n.id);
   return (
     <button type="button" onClick={() => onSelect(n.id)} aria-pressed={on} className={cn(rowClass(on, pulse), "flex flex-1 flex-col")}>
       <div className="flex w-full flex-wrap items-center justify-between gap-2">
-        <span className="text-[15px] font-semibold">{n.label}</span>
+        <span className="text-[0.9375rem] font-semibold">{n.label}</span>
         <span className="flex items-center gap-1.5">
           <AiTag n={n} />
           <Chip status={stateToChip(n.state)} />
@@ -48,7 +48,7 @@ function SummaryRow({ n, on, onSelect }: { n: NodeResult; on: boolean; onSelect:
       <div className={valueClass(n)}>
         <Answer n={n} />
       </div>
-      {n.note && n.state !== "confirmed" && n.state !== "missing" ? <p className="mt-1 text-[14px] text-mute">{n.note}</p> : null}
+      {n.note && n.state !== "confirmed" && n.state !== "missing" ? <p className="mt-1 text-[0.875rem] text-mute">{n.note}</p> : null}
       <div className="mt-auto w-full pt-2">
         <Settle n={n} />
       </div>
@@ -90,7 +90,7 @@ export function SummaryCard({
           <MonoLabel tone={tone}>{title}</MonoLabel>
           <ChevronDownIcon width={18} height={18} className={cn("transition-transform", open && "rotate-180")} />
         </span>
-        <span className="font-display text-[26px] leading-tight font-extrabold tracking-tight">{headline}</span>
+        <span className="font-display text-[1.625rem] leading-tight font-extrabold tracking-tight">{headline}</span>
         <span className="flex gap-1.5">
           {nodes.map((n) => (
             <Chip key={n.id} status={n.state} />
@@ -122,13 +122,13 @@ function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }
         className="flex min-h-12 w-full items-center gap-3 rounded-btn px-2 py-2 text-left hover:bg-ink/5"
       >
         <span aria-hidden className={cn("w-3 text-xl text-mute transition-transform", open && "rotate-90")}>›</span>
-        <span className="min-w-0 flex-1 text-[17px] font-semibold">{n.label}</span>
-        {n.value ? <span className="max-w-[45%] truncate text-[15px] text-mute">{formatValue(n.value)}</span> : null}
+        <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">{n.label}</span>
+        {n.value ? <span className="max-w-[45%] truncate text-[0.9375rem] text-mute">{formatValue(n.value)}</span> : null}
         <AiTag n={n} />
         <Chip status={stateToChip(n.state)} />
       </button>
       {open ? (
-        <div className="mb-2 ml-8 rounded-btn bg-white/70 px-4 py-3 text-[15px]">
+        <div className="mb-2 ml-8 rounded-btn bg-white/70 px-4 py-3 text-[0.9375rem]">
           {n.evidences.length ? (
             <ul className="flex flex-col gap-1">
               {n.evidences.map((e, i) => (
@@ -145,7 +145,7 @@ function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }
           {n.vagueHits.length ? (
             <p className="mt-2 flex flex-wrap gap-2">
               {n.vagueHits.map((h) => (
-                <span key={h.start} className="rounded-chip bg-lemon px-2 py-0.5 text-[13px] font-semibold" title={h.fix}>
+                <span key={h.start} className="rounded-chip bg-lemon px-2 py-0.5 text-[0.875rem] font-semibold" title={h.fix}>
                   {h.term} · {h.category}
                 </span>
               ))}
@@ -153,7 +153,7 @@ function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }
           ) : null}
           <Settle n={n} />
           {onShowOriginal && n.evidences.length ? (
-            <button type="button" onClick={() => { onSelect(); onShowOriginal(); }} className="mt-2 min-h-9 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+            <button type="button" onClick={() => { onSelect(); onShowOriginal(); }} className="mt-2 min-h-9 text-[0.875rem] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
               Show in the original conversation
             </button>
           ) : null}
@@ -187,10 +187,10 @@ export function PointsList({
   return (
     <Card tone="lemon" className="!p-4">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-2">
-        <h3 className="font-display text-[21px] font-bold tracking-tight">{title}</h3>
+        <h3 className="font-display text-[1.3125rem] font-bold tracking-tight">{title}</h3>
         <button
           type="button"
-          className="min-h-9 rounded-btn px-2 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+          className="min-h-9 rounded-btn px-2 text-[0.875rem] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           onClick={() => setOpenIds(allOpen ? [] : visible.map((n) => n.id))}
         >
           {allOpen ? "Collapse all" : "Expand all"}
@@ -211,7 +211,7 @@ export function PointsList({
         ))}
       </ul>
       {hidden > 0 || showAll ? (
-        <button type="button" onClick={() => setShowAll((s) => !s)} className="mt-3 min-h-9 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4">
+        <button type="button" onClick={() => setShowAll((s) => !s)} className="mt-3 min-h-9 text-[0.875rem] font-semibold underline decoration-ink/30 underline-offset-4">
           {showAll ? "Show fewer" : `Show ${hidden} more points nobody has mentioned`}
         </button>
       ) : null}
@@ -240,22 +240,22 @@ export function LookCard({ analysis, selectedId, onSelect, boardNote }: { analys
       <div className="flex flex-col gap-1">
         <button type="button" onClick={() => onSelect(style.id)} aria-pressed={selectedId === style.id} className={rowClass(selectedId === style.id, pulseStyle)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[15px] font-semibold">{style.label}</span>
+            <span className="text-[0.9375rem] font-semibold">{style.label}</span>
             <span className="flex items-center gap-1.5"><AiTag n={style} /><Chip status={style.state} /></span>
           </div>
           <div className={valueClass(style)}><Answer n={style} /></div>
           {vibe.length ? (
             <p className="mt-2 flex flex-wrap gap-2">
-              {vibe.map((v) => <span key={v} className="rounded-chip bg-lemon px-2 py-0.5 text-[13px] font-semibold">{v}</span>)}
+              {vibe.map((v) => <span key={v} className="rounded-chip bg-lemon px-2 py-0.5 text-[0.875rem] font-semibold">{v}</span>)}
             </p>
           ) : null}
           <Settle n={style} />
         </button>
         <button type="button" onClick={() => onSelect(logo.id)} aria-pressed={selectedId === logo.id} className={cn(rowClass(selectedId === logo.id, pulseLogo), "flex items-center justify-between gap-2")}>
-          <span className="text-[15px] font-semibold">Logo</span>
-          <span className="flex items-center gap-2 text-[15px]"><Answer n={logo} /> <Chip status={logo.state} /></span>
+          <span className="text-[0.9375rem] font-semibold">Logo</span>
+          <span className="flex items-center gap-2 text-[0.9375rem]"><Answer n={logo} /> <Chip status={logo.state} /></span>
         </button>
-        {boardNote ? <p className="-mx-3 rounded-btn bg-white/70 p-3 text-[15px] font-semibold">{boardNote}</p> : null}
+        {boardNote ? <p className="-mx-3 rounded-btn bg-white/70 p-3 text-[0.9375rem] font-semibold">{boardNote}</p> : null}
       </div>
     </Section>
   );

@@ -98,7 +98,7 @@ function Loaded({ project }: { project: Project }) {
         {tab === "overview" ? (
           <div className="grid items-start gap-5 lg:grid-cols-[65fr_35fr]">
             <div className="flex flex-col gap-6">
-              <div className="grid items-stretch gap-4 md:grid-cols-3">
+              <div className="grid items-start gap-4 md:grid-cols-3">
                 <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
                 <SummaryCard title="Payment" tone="lavender" nodes={pick(["budget.amount", "payment.terms"])} selectedId={selectedId} onSelect={select} />
                 <SummaryCard title="Hosting" tone="lemon" nodes={pick(["hosting.hosting", "hosting.domain"])} selectedId={selectedId} onSelect={select} />

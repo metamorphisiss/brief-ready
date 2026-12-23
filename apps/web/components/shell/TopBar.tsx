@@ -1,5 +1,6 @@
 import { signOut } from "@/app/(auth)/actions";
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { Chip } from "@/components/ui/Chip";
 import { PlusIcon } from "@/components/ui/icons";
 import { TopNav } from "./TopNav";
@@ -19,9 +20,12 @@ export function TopBar({
   return (
     // a floating pill, like the landing page: the page scrolls underneath it
     <header className="page-x pointer-events-none sticky top-3 z-20 pt-3">
-      <div className="pointer-events-auto grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-full border border-line bg-card/80 py-2.5 pr-2.5 pl-6 shadow-[0_12px_32px_rgba(13,42,40,0.14)] backdrop-blur-xl md:pl-7">
-        <Link href="/home" aria-label="BriefReady home" className="font-display text-[26px] font-bold tracking-[-0.04em]">
-          Brief<span className="text-watermelon-text">Ready</span>
+      <div className="pointer-events-auto grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-full border border-line bg-card/80 py-2.5 pr-2.5 pl-6 shadow-[0_0.75rem_2rem_rgba(13,42,40,0.14)] backdrop-blur-xl md:pl-7">
+        <Link href="/home" aria-label="BriefReady home" className="inline-flex items-center gap-2 font-display text-[1.625rem] font-bold tracking-[-0.04em]">
+          <LogoMark />
+          <span>
+            Brief<span className="text-watermelon-text">Ready</span>
+          </span>
         </Link>
         <div className="flex justify-center">
           <TopNav />
@@ -29,7 +33,7 @@ export function TopBar({
         <div className="flex items-center gap-3">
           <Link
             href="/new"
-            className="hidden min-h-11 items-center gap-2 rounded-full bg-watermelon px-5 text-[16px] font-semibold text-ink hover:brightness-110 md:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-full bg-watermelon px-5 text-[1rem] font-semibold text-ink hover:brightness-110 md:inline-flex"
           >
             <PlusIcon width={20} height={20} />
             New project
@@ -48,7 +52,7 @@ export function TopBar({
                 <form action={signOut}>
                   <button
                     type="submit"
-                    className="min-h-11 w-full rounded-btn px-2 text-left text-[15px] font-semibold hover:bg-ink/5"
+                    className="min-h-11 w-full rounded-btn px-2 text-left text-[0.9375rem] font-semibold hover:bg-ink/5"
                   >
                     Log out
                   </button>

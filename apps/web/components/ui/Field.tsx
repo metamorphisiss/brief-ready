@@ -12,7 +12,7 @@ export function Field({ label, hint, error, id, className, ...props }: FieldProp
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-[15px] font-semibold">
+      <label htmlFor={inputId} className="text-[0.9375rem] font-semibold">
         {label}
       </label>
       <input

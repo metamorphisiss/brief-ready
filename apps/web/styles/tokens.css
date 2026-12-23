@@ -59,6 +59,7 @@
     --ink-3: #143a36;
     --card: var(--cream);
     --surface: #fbf8ee;
+    --paper: #fbf8ee;
     --mute: #4c5f59;
     --line: rgba(13, 42, 40, 0.14);
     --on-dark: var(--cream);

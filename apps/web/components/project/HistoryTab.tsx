@@ -27,9 +27,9 @@ const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", 
 function Side({ title, value, quote, state }: { title: string; value?: string; quote?: string; state?: string }) {
   return (
     <div className="min-w-0 flex-1 rounded-btn bg-ink/[0.04] p-3">
-      <p className="font-mono text-[12px] font-semibold tracking-[0.08em] uppercase text-mute">{title}</p>
-      {value ? <p className="mt-1 text-[16px] font-semibold">{formatValue(value)}</p> : null}
-      {quote ? <p className="mt-1 text-[15px]">&ldquo;{quote}&rdquo;</p> : <p className="mt-1 text-[15px] text-mute">{state ? `Not settled (${state.replace("_", " ")})` : "Not mentioned"}</p>}
+      <p className="font-mono text-[0.875rem] font-semibold tracking-[0.08em] uppercase text-mute">{title}</p>
+      {value ? <p className="mt-1 text-[1rem] font-semibold">{formatValue(value)}</p> : null}
+      {quote ? <p className="mt-1 text-[0.9375rem]">&ldquo;{quote}&rdquo;</p> : <p className="mt-1 text-[0.9375rem] text-mute">{state ? `Not settled (${state.replace("_", " ")})` : "Not mentioned"}</p>}
     </div>
   );
 }
@@ -39,9 +39,9 @@ function Entry({ e, resolved, onResolve }: { e: HistoryEntry; resolved: boolean;
   return (
     <li className={cn("rounded-card border p-4", s.card)}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-chip px-2.5 py-0.5 font-mono text-[12px] font-semibold tracking-[0.06em] uppercase", s.chip)}>{s.label}</span>
-        <span className="text-[16px] font-semibold">{e.label}</span>
-        <span className="text-[14px] text-mute">{e.topic}</span>
+        <span className={cn("rounded-chip px-2.5 py-0.5 font-mono text-[0.875rem] font-semibold tracking-[0.06em] uppercase", s.chip)}>{s.label}</span>
+        <span className="text-[1rem] font-semibold">{e.label}</span>
+        <span className="text-[0.875rem] text-mute">{e.topic}</span>
       </div>
       {e.tag === "new" ? (
         <div className="mt-3"><Side title="Found" value={e.afterValue} quote={e.afterQuote} /></div>
@@ -54,7 +54,7 @@ function Entry({ e, resolved, onResolve }: { e: HistoryEntry; resolved: boolean;
       )}
       {e.tag === "conflict" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-[15px]">{resolved ? "You settled this one. The newer answer stands." : "The client gave two different answers. Check with them, then mark it settled."}</p>
+          <p className="text-[0.9375rem]">{resolved ? "You settled this one. The newer answer stands." : "The client gave two different answers. Check with them, then mark it settled."}</p>
           <Button variant="outline" size="sm" onClick={onResolve}>{resolved ? "Reopen" : "Mark settled"}</Button>
         </div>
       ) : null}
@@ -84,12 +84,12 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
           <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-2">
             {(["all", "new", "changed", "conflict", "removed"] as const).map((t) => (
               <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(t)}
-                className={cn("min-h-11 rounded-chip border px-3 text-[14px] font-semibold", tag === t ? "border-ink bg-ink text-on-dark" : "border-ink/25 hover:bg-ink/5")}>
+                className={cn("min-h-11 rounded-chip border px-3 text-[0.875rem] font-semibold", tag === t ? "border-ink bg-ink text-on-dark" : "border-ink/25 hover:bg-ink/5")}>
                 {t === "all" ? "All" : TAG_STYLE[t].label}
               </button>
             ))}
           </div>
-          <select aria-label="Filter by topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="min-h-11 rounded-btn border border-ink/25 bg-white/70 px-3 text-[14px]">
+          <select aria-label="Filter by topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="min-h-11 rounded-btn border border-ink/25 bg-white/70 px-3 text-[0.875rem]">
             <option value="all">All topics</option>
             {topics.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
@@ -103,7 +103,7 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
             <section key={v.version} aria-label={`Version ${v.version}`}>
               <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h2 className="font-display text-2xl font-bold tracking-tight">v{v.version}</h2>
-                <span className="text-[15px] text-mute">
+                <span className="text-[0.9375rem] text-mute">
                   {when(paste?.at)} · {paste?.source === "client_link" ? "Client answered on the link" : v.version === 1 ? "First paste" : "Pasted reply"} · {bits.length ? bits.join(", ") : "no changes"} · {v.settled} of {v.total} ready
                 </span>
               </div>
@@ -112,7 +112,7 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
                   {es.map((e) => <Entry key={e.key} e={e} resolved={resolved.has(e.key)} onResolve={() => resolveConflict(project.id, e.key, !resolved.has(e.key))} />)}
                 </ul>
               ) : (
-                <p className="rounded-card border border-dashed border-ink/25 p-4 text-[15px] text-mute">{tag === "all" && topic === "all" ? "Nothing changed in this version." : "Nothing in this version matches the filter."}</p>
+                <p className="rounded-card border border-dashed border-ink/25 p-4 text-[0.9375rem] text-mute">{tag === "all" && topic === "all" ? "Nothing changed in this version." : "Nothing in this version matches the filter."}</p>
               )}
             </section>
           );
@@ -122,23 +122,23 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
       <Card tone="lemon" className="flex flex-col gap-4">
         <MonoLabel tone="lemon">Vague words</MonoLabel>
         {insights.length === 0 ? (
-          <p className="text-[15px]">No vague words are holding anything open. Every unclear point has a specific wording.</p>
+          <p className="text-[0.9375rem]">No vague words are holding anything open. Every unclear point has a specific wording.</p>
         ) : (
           <>
-            <p className="text-[15px]">These words are the reason points are still Unclear. Each has a ready question that swaps the word for a choice.</p>
+            <p className="text-[0.9375rem]">These words are the reason points are still Unclear. Each has a ready question that swaps the word for a choice.</p>
             <ul className="flex flex-col gap-3">
               {insights.map((r) => (
                 <li key={r.term} className="rounded-btn bg-white/70 p-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-[16px] font-semibold">{r.term}</span>
-                    <span className="font-mono text-[14px] font-semibold">×{r.count}</span>
-                    <span className={cn("ml-auto rounded-chip px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase", CATEGORY_TONE[r.category])}>{r.category}</span>
+                    <span className="text-[1rem] font-semibold">{r.term}</span>
+                    <span className="font-mono text-[0.875rem] font-semibold">×{r.count}</span>
+                    <span className={cn("ml-auto rounded-chip px-2 py-0.5 font-mono text-[0.875rem] font-semibold tracking-[0.06em] uppercase", CATEGORY_TONE[r.category])}>{r.category}</span>
                   </div>
                   <div className="mt-2 h-2 rounded-full bg-ink/10" aria-hidden>
                     <div className="h-2 rounded-full bg-ink" style={{ width: `${(100 * r.count) / max}%` }} />
                   </div>
-                  <p className="mt-2 text-[14px] text-mute">Holding open: {r.nodes.map((n) => n.label).join(", ")}</p>
-                  <p className="mt-2 text-[15px]">{r.fix}</p>
+                  <p className="mt-2 text-[0.875rem] text-mute">Holding open: {r.nodes.map((n) => n.label).join(", ")}</p>
+                  <p className="mt-2 text-[0.9375rem]">{r.fix}</p>
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => void copyText(r.fix).then(() => toast("Question copied"))}>Copy question</Button>
                 </li>
               ))}

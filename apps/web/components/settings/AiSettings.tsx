@@ -27,7 +27,7 @@ export function AiSettings() {
   return (
     <Card tone="lavender" className="flex flex-col gap-5">
       <MonoLabel tone="lavender">AI check</MonoLabel>
-      <p className="max-w-2xl text-[15px]">
+      <p className="max-w-2xl text-[0.9375rem]">
         AI only points at evidence in the client&apos;s words. Code checks that every quote is found, word for word, in the original before anything changes.
         Names, numbers and dates are hidden before anything is sent.
       </p>
@@ -43,13 +43,13 @@ export function AiSettings() {
             className={cn("rounded-card border p-4 text-left transition-colors", p.mode === m.id ? "border-ink bg-white" : "border-ink/20 bg-white/50 hover:border-ink/40")}
           >
             <span className="font-display text-xl font-bold tracking-tight">{m.title}</span>
-            <span className="mt-1 block text-[15px] text-mute">{m.body}</span>
+            <span className="mt-1 block text-[0.9375rem] text-mute">{m.body}</span>
           </button>
         ))}
       </div>
 
       {p.mode === "hosted" ? (
-        <label className="flex min-h-11 items-start gap-3 rounded-btn bg-white/60 p-3 text-[15px]">
+        <label className="flex min-h-11 items-start gap-3 rounded-btn bg-white/60 p-3 text-[0.9375rem]">
           <input type="checkbox" className="mt-1 size-4 accent-[var(--lavender-text)]" checked={p.allowTraining} onChange={(e) => setAiPrefs({ allowTraining: e.target.checked })} />
           <span>
             <b>Also allow providers that may use my data to improve their products.</b> Off by default. Google says free-tier Gemini content may be used this way. Only masked text is ever sent.
@@ -59,7 +59,7 @@ export function AiSettings() {
 
       {p.mode === "own" ? (
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
+          <label className="flex flex-col gap-1.5 text-[0.9375rem] font-semibold">
             Provider
             <select
               value={p.own.provider}
@@ -85,7 +85,7 @@ export function AiSettings() {
               onChange={(e) => setAiPrefs({ own: { ...p.own, key: e.target.value } })}
               hint="Saved only in this browser. Anyone using this browser profile could read it, so use a key with a spending limit."
             />
-            <button type="button" className="min-h-9 self-start text-[14px] font-semibold underline underline-offset-4" onClick={() => setShowKey((s) => !s)}>
+            <button type="button" className="min-h-9 self-start text-[0.875rem] font-semibold underline underline-offset-4" onClick={() => setShowKey((s) => !s)}>
               {showKey ? "Hide key" : "Show key"}
             </button>
           </div>
@@ -96,7 +96,7 @@ export function AiSettings() {
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Server address" value={p.local.baseUrl} onChange={(e) => setAiPrefs({ local: { ...p.local, baseUrl: e.target.value } })} />
           <Field label="Model" value={p.local.model} onChange={(e) => setAiPrefs({ local: { ...p.local, model: e.target.value } })} />
-          <p className="text-[14px] text-mute md:col-span-2">
+          <p className="text-[0.875rem] text-mute md:col-span-2">
             With Ollama, start it with <code className="rounded bg-white/70 px-1">OLLAMA_ORIGINS=*</code> so this page is allowed to talk to it, and pull the model first.
           </p>
         </div>

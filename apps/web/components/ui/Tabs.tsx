@@ -62,9 +62,9 @@ export function Tabs({
               onClick={() => onChange(t.id)}
               className={cn(
                 variant === "pill"
-                  ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[15.5px] font-semibold transition-colors " +
+                  ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[0.9688rem] font-semibold transition-colors " +
                       (active ? "border-ink bg-ink text-on-dark" : "border-ink/25 bg-card hover:border-ink")
-                  : "-mb-px min-h-11 shrink-0 border-b-[3px] px-4 text-[15.5px] transition-colors " +
+                  : "-mb-px min-h-11 shrink-0 border-b-[0.1875rem] px-4 text-[0.9688rem] transition-colors " +
                       (active ? "border-watermelon font-semibold text-ink" : "border-transparent font-medium text-mute hover:text-ink"),
               )}
             >

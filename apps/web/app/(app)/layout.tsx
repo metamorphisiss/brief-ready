@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <ToastProvider>
       <Rail />
-      <div className="min-h-dvh overflow-x-clip pb-[84px] md:pb-0">
+      <div className="min-h-dvh overflow-x-clip pb-[5.25rem] md:pb-0">
         <TopBar user={me} />
         <main className="page-x w-full py-6">{children}</main>
       </div>

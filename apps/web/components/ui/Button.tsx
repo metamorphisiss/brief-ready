@@ -15,9 +15,9 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "min-h-9 px-4 text-[15px]",
+  sm: "min-h-9 px-4 text-[0.9375rem]",
   md: "min-h-11 px-6 text-base",
-  lg: "min-h-[52px] px-7 text-[17px]",
+  lg: "min-h-[3.25rem] px-7 text-[1.0625rem]",
 };
 
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", extra?: string) {

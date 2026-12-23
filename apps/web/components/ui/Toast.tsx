@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               if (timer) clearTimeout(timer);
             }}
             onMouseLeave={() => arm(t.id)}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-btn bg-ink px-4 py-3 text-[15px] font-medium text-on-dark shadow-lg animate-[toast-in_240ms_cubic-bezier(.2,.8,.2,1)]"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-btn bg-ink px-4 py-3 text-[0.9375rem] font-medium text-on-dark shadow-lg animate-[toast-in_240ms_cubic-bezier(.2,.8,.2,1)]"
           >
             <span className="grid size-5 place-items-center rounded-full bg-lavender text-ink [&>svg]:size-3">
               <CheckIcon />

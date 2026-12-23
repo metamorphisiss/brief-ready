@@ -33,7 +33,7 @@ const STATUS: Record<HostingStatus, { chip: ChipStatus; label: string }> = {
   settled: { chip: "confirmed", label: "Settled" },
 };
 
-const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px]";
+const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem]";
 
 /** The status that counts: what you set, or what the client already confirmed in their words. */
 export function hostingStatus(p: Project, a: Analysis, row: Row): HostingStatus {
@@ -65,8 +65,8 @@ export function HostingTab({ project, analysis }: { project: Project; analysis: 
       <Card tone="lemon" className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <MonoLabel tone="lemon">Hosting and domain</MonoLabel>
-          <p className="mt-2 font-display text-[28px] font-bold tracking-tight">{settled} of {HOSTING_ROWS.length} settled</p>
-          <p className="mt-1 max-w-2xl text-[15px]">
+          <p className="mt-2 font-display text-[1.75rem] font-bold tracking-tight">{settled} of {HOSTING_ROWS.length} settled</p>
+          <p className="mt-1 max-w-2xl text-[0.9375rem]">
             Never type a password or a registrar login here. Ask the client to hand credentials over through their own channel, and keep them in your password manager.
           </p>
         </div>
@@ -82,12 +82,12 @@ export function HostingTab({ project, analysis }: { project: Project; analysis: 
             <li key={r.id}>
               <Card className="flex h-full flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-[22px] font-bold tracking-tight">{r.title}</h3>
+                  <h3 className="font-display text-[1.375rem] font-bold tracking-tight">{r.title}</h3>
                   <Chip status={STATUS[st].chip} label={fromClient ? "Settled by the client" : STATUS[st].label} />
                 </div>
-                <p className="text-[15px] text-mute">{r.hint}</p>
-                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
-                  <label className="flex flex-col gap-1 text-[14px] text-mute">
+                <p className="text-[0.9375rem] text-mute">{r.hint}</p>
+                <div className="grid gap-3 sm:grid-cols-[9.375rem_1fr]">
+                  <label className="flex flex-col gap-1 text-[0.875rem] text-mute">
                     Status
                     <select value={st} onChange={(e) => setHostingItem(project.id, r.id, { status: e.target.value as HostingStatus, note: item?.note ?? "" })} className={cn(field, "text-ink")}>
                       <option value="missing">Missing</option>
@@ -95,7 +95,7 @@ export function HostingTab({ project, analysis }: { project: Project; analysis: 
                       <option value="settled">Settled</option>
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-[14px] text-mute">
+                  <label className="flex flex-col gap-1 text-[0.875rem] text-mute">
                     What was agreed
                     <input value={item?.note ?? ""} onChange={(e) => setHostingItem(project.id, r.id, { status: st, note: e.target.value })} placeholder="e.g. Client owns it, registered with GoDaddy" className={cn(field, "text-ink")} />
                   </label>
@@ -111,7 +111,7 @@ export function HostingTab({ project, analysis }: { project: Project; analysis: 
                       toast("Renewal added to the calendar.");
                     }}
                   >
-                    <label className="flex flex-col gap-1 text-[14px] text-mute">Renewal date<input type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} className={cn(field, "text-ink")} /></label>
+                    <label className="flex flex-col gap-1 text-[0.875rem] text-mute">Renewal date<input type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} className={cn(field, "text-ink")} /></label>
                     <Button type="submit" variant="outline" size="sm">Add to the calendar</Button>
                   </form>
                 ) : null}

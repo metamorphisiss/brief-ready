@@ -105,7 +105,7 @@ export function PasteBar({
         glowRadius={26}
         glowIntensity={0.9}
         animated={false}
-        className="shadow-[0_8px_30px_rgba(13,42,40,0.14)]"
+        className="shadow-[0_0.5rem_1.875rem_rgba(13,42,40,0.14)]"
       >
         <div className={"flex flex-col gap-2 p-3 md:p-4 " + (dragging ? "bg-lavender/20" : "")}>
           <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +114,7 @@ export function PasteBar({
               id="paste-type"
               value={type}
               onChange={(e) => setType(e.target.value as SourceType | "auto")}
-              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[14px] font-semibold"
+              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[0.875rem] font-semibold"
             >
               <option value="auto">Auto: {SOURCE_LABEL[detected]}</option>
               {TYPES.map((t) => (
@@ -126,7 +126,7 @@ export function PasteBar({
               id="paste-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value as TopicId | "")}
-              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[14px] font-semibold"
+              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[0.875rem] font-semibold"
             >
               <option value="">Reply to: any topic</option>
               {TOPICS.filter((t) => t !== "Meet").map((t) => (
@@ -157,12 +157,12 @@ export function PasteBar({
               disabled={reading !== null}
               onClick={() => shot.current?.click()}
               title="Reads the text in a chat screenshot, on this device"
-              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[14px] font-semibold hover:border-ink disabled:opacity-60"
+              className="min-h-9 rounded-chip border border-ink/25 bg-white/70 px-3 text-[0.875rem] font-semibold hover:border-ink disabled:opacity-60"
             >
               {reading === null ? "Read a screenshot" : `Reading… ${Math.round(reading * 100)}%`}
             </button>
             {helper ? (
-              <button type="button" onClick={() => setText(helper.text)} className="ml-auto min-h-9 rounded-btn px-2 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+              <button type="button" onClick={() => setText(helper.text)} className="ml-auto min-h-9 rounded-btn px-2 text-[0.875rem] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                 {helper.label}
               </button>
             ) : null}
@@ -176,7 +176,7 @@ export function PasteBar({
               rows={1}
               aria-label="Paste what your client sent"
               placeholder="Paste what your client sent. Enter to review, Shift+Enter for a new line."
-              className="max-h-[220px] min-h-12 flex-1 resize-none rounded-btn bg-transparent px-2 py-3 text-[17px] leading-snug placeholder:text-mute/80 focus-visible:outline-none"
+              className="max-h-[13.75rem] min-h-12 flex-1 resize-none rounded-btn bg-transparent px-2 py-3 text-[1.0625rem] leading-snug placeholder:text-mute/80 focus-visible:outline-none"
             />
             <Button variant="primary" size="md" onClick={send} disabled={!text.trim()} aria-label="Review what was pasted">
               Review
@@ -184,7 +184,7 @@ export function PasteBar({
             </Button>
           </div>
           {tooLong ? (
-            <p role="alert" className="flex flex-wrap items-center gap-3 text-[15px] text-watermelon-text">
+            <p role="alert" className="flex flex-wrap items-center gap-3 text-[0.9375rem] text-watermelon-text">
               {text.length.toLocaleString()} characters is more than the 20,000 limit.
               <button type="button" className="min-h-9 font-semibold underline" onClick={() => setText(text.slice(0, MAX_PASTE))}>
                 Trim to 20,000

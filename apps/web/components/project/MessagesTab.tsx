@@ -29,11 +29,11 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
     <div className="flex flex-col gap-4">
       <Card tone="lemon">
         <MonoLabel tone="lemon">Threads by topic</MonoLabel>
-        <p className="mt-2 text-[15px]">
+        <p className="mt-2 text-[0.9375rem]">
           Drafts appear here when you copy or open them from <b>Ask about</b> (on Overview). Mark one as sent to keep the date.
           Paste the client&apos;s reply with the paste bar and pick the topic, and it lands in the same thread.
         </p>
-        <p className="mt-2 flex flex-wrap gap-2 text-[14px]">
+        <p className="mt-2 flex flex-wrap gap-2 text-[0.875rem]">
           {TOPICS.filter((t) => t !== "Meet").map((t) => (
             <span key={t} className="rounded-chip bg-white/70 px-2 py-1 font-semibold">
               {t}: {counts[t as Exclude<TopicId, "Meet">]} open
@@ -59,7 +59,7 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
                       e.sentAt ? (
                         <span className="flex items-center gap-2">
                           <Chip status="confirmed" label={`Sent ${when(e.sentAt)}`} />
-                          <button type="button" className="min-h-9 text-[14px] font-semibold underline underline-offset-4" onClick={() => markSent(project.id, e.id, false)}>
+                          <button type="button" className="min-h-9 text-[0.875rem] font-semibold underline underline-offset-4" onClick={() => markSent(project.id, e.id, false)}>
                             Undo
                           </button>
                         </span>
@@ -70,7 +70,7 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
                       )
                     ) : null}
                   </div>
-                  <p className="mt-2 line-clamp-6 text-[15px] whitespace-pre-wrap">{e.text}</p>
+                  <p className="mt-2 line-clamp-6 text-[0.9375rem] whitespace-pre-wrap">{e.text}</p>
                 </li>
               ))}
           </ol>

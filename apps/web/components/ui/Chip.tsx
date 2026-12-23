@@ -38,7 +38,7 @@ export function Chip({
 }) {
   const c = config[status];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[13px] leading-none font-semibold", className)} title={label ?? c.label}>
+    <span className={cn("inline-flex items-center gap-1.5 text-[0.875rem] leading-none font-semibold", className)} title={label ?? c.label}>
       <StatusDot status={status} />
       {label ?? <span className="sr-only">{c.label}</span>}
     </span>
@@ -48,7 +48,7 @@ export function Chip({
 /** The key to the dots, shown once at the top of a page. */
 export function StatusGuide({ className }: { className?: string }) {
   return (
-    <ul aria-label="What the dots mean" className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-mute", className)}>
+    <ul aria-label="What the dots mean" className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.875rem] text-mute", className)}>
       {(["confirmed", "unclear", "missing", "ruled_out"] as const).map((s) => (
         <li key={s} className="flex items-center gap-2">
           <StatusDot status={s} />

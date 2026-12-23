@@ -40,7 +40,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
           </button>
         </div>
       </div>
-      <div className="mt-2 grid grid-cols-7 text-center font-mono text-[13px] text-mute">
+      <div className="mt-2 grid grid-cols-7 text-center font-mono text-[0.875rem] text-mute">
         {DAYS.map((d, i) => <span key={i} className="py-1">{d}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center">
@@ -57,7 +57,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
               aria-pressed={selected === iso}
               aria-label={`${d} ${view.toLocaleDateString("en-IN", { month: "long" })}${ev.length ? ", " + ev.map((e) => e.label).join(", ") : ""}. Add a reminder`}
               title={ev.map((e) => e.label).join(", ") || "Add a reminder"}
-              className={cn("mx-auto flex size-10 flex-col items-center justify-center rounded-btn text-[16px] transition-colors hover:bg-ink/10", isToday && "bg-lavender font-semibold", ev.length > 0 && !isToday && "bg-white/50", selected === iso && "ring-2 ring-ink")}
+              className={cn("mx-auto flex size-10 flex-col items-center justify-center rounded-btn text-[1rem] transition-colors hover:bg-ink/10", isToday && "bg-lavender font-semibold", ev.length > 0 && !isToday && "bg-white/50", selected === iso && "ring-2 ring-ink")}
             >
               {d}
               <span className="flex h-1.5 gap-0.5">
@@ -73,7 +73,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
 
 export function Legend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-[14px] text-mute" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-[0.875rem] text-mute" aria-label="Legend">
       {([["submit", "Submit"], ["reply", "Reply / follow-up"], ["payment", "Payment"], ["reminder", "Reminder"], ["overdue", "Overdue"]] as const).map(([k, l]) => (
         <li key={k} className="flex items-center gap-1.5"><i className={cn("size-2.5 rounded-full", DOT[k])} />{l}</li>
       ))}

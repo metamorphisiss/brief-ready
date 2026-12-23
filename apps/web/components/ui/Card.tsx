@@ -5,7 +5,7 @@ export type Tone = "plain" | "lavender" | "lemon" | "cantaloupe" | "watermelon";
 
 /** Palette tints: each tone is the brand colour at ~40% over the paper, with a hairline ink border. */
 export const toneClasses: Record<Tone, string> = {
-  plain: "bg-white/80 border-line",
+  plain: "border-line",
   lavender: "bg-card border-lavender/35",
   lemon: "bg-card border-line",
   cantaloupe: "bg-card border-cantaloupe/35",
@@ -56,7 +56,7 @@ export function MonoLabel({
 }) {
   if (tone) {
     return (
-      <div className={cn("inline-flex w-fit rounded-chip px-2.5 py-1 font-mono text-[12px] font-semibold tracking-[0.06em] uppercase", pillClasses[tone], className)}>
+      <div className={cn("inline-flex w-fit rounded-chip px-2.5 py-1 font-mono text-[0.875rem] font-semibold tracking-[0.06em] uppercase", pillClasses[tone], className)}>
         {children}
       </div>
     );

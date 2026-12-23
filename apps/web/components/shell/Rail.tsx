@@ -22,7 +22,7 @@ export function Rail() {
     <>
       <nav
         aria-label="Main"
-        className="grain on-dark fixed inset-x-0 bottom-0 z-30 grid h-[68px] grid-cols-4 items-center bg-ink px-2 md:hidden"
+        className="grain on-dark fixed inset-x-0 bottom-0 z-30 grid h-[4.25rem] grid-cols-4 items-center bg-ink px-2 md:hidden"
       >
         {[items[0], items[1]].map(({ href, label, Icon }) => (
           <TabLink key={href} href={href} label={label} active={isActive(pathname, href)}>
@@ -60,7 +60,7 @@ function TabLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+        "flex min-h-11 flex-col items-center justify-center gap-0.5 text-[0.875rem] font-medium",
         active ? "text-on-dark" : "text-on-dark/55",
       )}
     >

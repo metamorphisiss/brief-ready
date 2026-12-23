@@ -33,7 +33,7 @@ export function AuthForm({
       </p>
 
       {notice ? (
-        <p role="alert" className="mt-5 rounded-btn bg-lemon px-4 py-3 text-[15px] font-medium text-ink">
+        <p role="alert" className="mt-5 rounded-btn bg-lemon px-4 py-3 text-[0.9375rem] font-medium text-ink">
           {notice}
         </p>
       ) : null}
@@ -53,12 +53,12 @@ export function AuthForm({
         />
 
         {state?.error ? (
-          <p role="alert" className="text-[15px] font-medium text-watermelon-text">
+          <p role="alert" className="text-[0.9375rem] font-medium text-watermelon-text">
             {state.error}
           </p>
         ) : null}
         {state?.message ? (
-          <p role="status" className="rounded-btn bg-[var(--chip-confirmed-bg)] px-4 py-3 text-[15px] font-medium text-[var(--chip-confirmed-fg)]">
+          <p role="status" className="rounded-btn bg-[var(--chip-confirmed-bg)] px-4 py-3 text-[0.9375rem] font-medium text-[var(--chip-confirmed-fg)]">
             {state.message}
           </p>
         ) : null}
@@ -68,7 +68,7 @@ export function AuthForm({
         </Button>
       </form>
 
-      <p className="mt-6 text-[15px] text-mute">
+      <p className="mt-6 text-[0.9375rem] text-mute">
         {isLogin ? "New here? " : "Already have an account? "}
         <Link href={isLogin ? "/signup" : "/login"} className="font-semibold text-ink underline underline-offset-4">
           {isLogin ? "Create an account" : "Log in"}

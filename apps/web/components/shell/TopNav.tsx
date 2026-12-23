@@ -26,7 +26,7 @@ export function TopNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[16px] font-semibold transition-colors",
+              "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[1rem] font-semibold transition-colors",
               active ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink hover:bg-white",
             )}
           >
@@ -43,7 +43,7 @@ export function NewProjectPill() {
   return (
     <Link
       href="/new"
-      className="hidden min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[16px] font-semibold text-on-dark transition-colors hover:bg-ink-2 md:inline-flex"
+      className="hidden min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[1rem] font-semibold text-on-dark transition-colors hover:bg-ink-2 md:inline-flex"
     >
       <PlusIcon width={18} height={18} />
       New project

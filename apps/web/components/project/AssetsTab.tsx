@@ -36,11 +36,11 @@ function FolderTile({ f, onChange }: { f: AssetFolder; onChange: (next: AssetFol
         <Chip status={s.chip} label={s.label(f)} />
       </div>
       <div>
-        <h3 className="font-display text-[20px] leading-tight font-bold tracking-tight">{f.name}</h3>
-        <p className="text-[16px] text-mute">{f.files.length === 0 ? "No files" : `${f.files.length} ${f.files.length === 1 ? "file" : "files"}`}</p>
+        <h3 className="font-display text-[1.25rem] leading-tight font-bold tracking-tight">{f.name}</h3>
+        <p className="text-[1rem] text-mute">{f.files.length === 0 ? "No files" : `${f.files.length} ${f.files.length === 1 ? "file" : "files"}`}</p>
       </div>
       {f.files.length ? (
-        <ul className="text-[14px] text-mute">
+        <ul className="text-[0.875rem] text-mute">
           {f.files.slice(0, 3).map((x) => (
             <li key={x.name} className="truncate">{x.name} · {kb(x.size)}</li>
           ))}
@@ -71,7 +71,7 @@ function FolderTile({ f, onChange }: { f: AssetFolder; onChange: (next: AssetFol
           <select
             value={f.status}
             onChange={(e) => onChange({ ...f, status: e.target.value as AssetStatus })}
-            className="min-h-9 rounded-chip border border-ink/20 bg-card px-2 text-[14px] font-semibold text-ink"
+            className="min-h-9 rounded-chip border border-ink/20 bg-card px-2 text-[0.875rem] font-semibold text-ink"
           >
             {(Object.keys(STATUS) as AssetStatus[]).map((k) => (
               <option key={k} value={k}>{STATUS[k].name}</option>
@@ -138,14 +138,14 @@ export function AssetsTab({ project, analysis }: { project: Project; analysis: A
               setAdding(false);
             }}
           >
-            <label className="text-[15px] font-semibold" htmlFor="new-folder">Folder name</label>
+            <label className="text-[0.9375rem] font-semibold" htmlFor="new-folder">Folder name</label>
             <input
               id="new-folder"
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Product photos"
-              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px]"
+              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem]"
             />
             <div className="flex gap-2">
               <Button type="submit" variant="dark" size="sm">Add folder</Button>
@@ -156,7 +156,7 @@ export function AssetsTab({ project, analysis }: { project: Project; analysis: A
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="grid min-h-[176px] place-items-center rounded-card border-[1.5px] border-dashed border-ink/30 bg-white/40 p-5 text-[18px] font-semibold text-mute transition-colors hover:border-ink hover:bg-white hover:text-ink"
+            className="grid min-h-[11rem] place-items-center rounded-card border-[1.5px] border-dashed border-ink/30 bg-white/40 p-5 text-[1.125rem] font-semibold text-mute transition-colors hover:border-ink hover:bg-white hover:text-ink"
           >
             <span className="flex items-center gap-2">
               <PlusIcon width={22} height={22} />
@@ -172,15 +172,15 @@ export function AssetsTab({ project, analysis }: { project: Project; analysis: A
       >
         <div>
           <MonoLabel>Still needed from the client</MonoLabel>
-          <p className="mt-2 text-[18px] font-semibold">{needed.length ? needed.map((f) => f.name).join(" · ") : "Nothing. Every folder is received or saved."}</p>
+          <p className="mt-2 text-[1.125rem] font-semibold">{needed.length ? needed.map((f) => f.name).join(" · ") : "Nothing. Every folder is received or saved."}</p>
         </div>
         {needed.length ? (
           <Button variant="dark" onClick={copyRequest}>Copy asset request</Button>
         ) : null}
         {request ? (
-          <label className="flex basis-full flex-col gap-1 text-[14px] text-mute">
+          <label className="flex basis-full flex-col gap-1 text-[0.875rem] text-mute">
             The message, to copy by hand if the button could not
-            <textarea readOnly value={request} rows={Math.min(8, request.split("\n").length + 1)} className="w-full rounded-btn border border-ink/20 bg-card p-3 text-[16px] text-ink" onFocus={(e) => e.currentTarget.select()} />
+            <textarea readOnly value={request} rows={Math.min(8, request.split("\n").length + 1)} className="w-full rounded-btn border border-ink/20 bg-card p-3 text-[1rem] text-ink" onFocus={(e) => e.currentTarget.select()} />
           </label>
         ) : null}
       </section>
@@ -194,7 +194,7 @@ export function AssetsTab({ project, analysis }: { project: Project; analysis: A
               <Button variant="outline" size="sm" onClick={download}>.md</Button>
             </span>
           </div>
-          <pre className="mt-3 max-h-64 overflow-auto rounded-btn bg-white/70 p-4 font-sans text-[15px] leading-relaxed whitespace-pre-wrap">{text}</pre>
+          <pre className="mt-3 max-h-64 overflow-auto rounded-btn bg-white/70 p-4 font-sans text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{text}</pre>
         </Card>
         <Board project={project} />
       </div>

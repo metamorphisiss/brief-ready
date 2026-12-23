@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/Logo";
 import { cn } from "@/lib/cn";
 
 /** "Brief" in the surface colour, "Ready" in watermelon. */
@@ -5,12 +6,15 @@ export function Wordmark({ className, dark = false }: { className?: string; dark
   return (
     <span
       className={cn(
-        "font-display text-[26px] leading-none font-bold tracking-[-0.045em]",
+        "inline-flex items-center gap-2 font-display text-[1.625rem] leading-none font-bold tracking-[-0.045em]",
         dark ? "text-on-dark" : "text-ink",
         className,
       )}
     >
-      Brief<span className="text-watermelon">Ready</span>
+      <LogoMark />
+      <span>
+        Brief<span className="text-watermelon">Ready</span>
+      </span>
     </span>
   );
 }

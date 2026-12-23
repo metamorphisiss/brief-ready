@@ -61,7 +61,7 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
                 {editing === s.id ? null : (
                   <button
                     type="button"
-                    className="min-h-9 rounded-btn px-2 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                    className="min-h-9 rounded-btn px-2 text-[0.875rem] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                     onClick={() => { setDraft(s.override ?? sectionAsText(s)); setEditing(s.id); }}
                   >
                     Edit
@@ -76,7 +76,7 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     rows={Math.min(10, Math.max(3, draft.split("\n").length + 1))}
-                    className="w-full rounded-btn border border-ink/30 bg-white/70 p-3 text-[16px] leading-snug"
+                    className="w-full rounded-btn border border-ink/30 bg-white/70 p-3 text-[1rem] leading-snug"
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="dark" size="sm" onClick={() => { setOverride(project.id, s.id, draft.trim()); setEditing(null); }}>Save</Button>
@@ -87,14 +87,14 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
                   </div>
                 </div>
               ) : s.override !== undefined ? (
-                <p className="mt-1 whitespace-pre-wrap text-[16px]">
+                <p className="mt-1 whitespace-pre-wrap text-[1rem]">
                   {s.override}
                   <span className="mono-label ml-2">edited by you</span>
                 </p>
               ) : (
                 <ul className="mt-1 flex flex-col gap-1">
                   {s.lines.map((l, i) => (
-                    <li key={`${l.label}-${i}`} className="text-[16px] leading-snug">
+                    <li key={`${l.label}-${i}`} className="text-[1rem] leading-snug">
                       <span className="font-semibold">{l.label}: </span>
                       {l.tbc ? <mark className="rounded-sm bg-lemon px-1.5 text-ink">{TBC}</mark> : <span>{l.text}</span>}
                     </li>

@@ -40,7 +40,7 @@ export function ClientAnswerForm({ token, questions }: { token: string; question
     return (
       <div className="mt-8 rounded-panel bg-lavender/15 p-8 text-center">
         <h2 className="font-display text-3xl font-bold tracking-tight">Thank you</h2>
-        <p className="mt-2 text-[17px]">Your answers were sent. You can close this page.</p>
+        <p className="mt-2 text-[1.0625rem]">Your answers were sent. You can close this page.</p>
       </div>
     );
   }
@@ -55,24 +55,24 @@ export function ClientAnswerForm({ token, questions }: { token: string; question
     >
       {questions.map((q, i) => (
         <div key={q.id} className={`rounded-card border border-ink/15 p-4 ${TONES[i % TONES.length]}`}>
-          <label htmlFor={`a-${q.id}`} className="block text-[17px] font-semibold">{q.text}</label>
+          <label htmlFor={`a-${q.id}`} className="block text-[1.0625rem] font-semibold">{q.text}</label>
           <textarea
             id={`a-${q.id}`}
             value={vals[q.id] ?? ""}
             onChange={(e) => setVals((v) => ({ ...v, [q.id]: e.target.value }))}
             rows={3}
             maxLength={MAX_ANSWER_CHARS}
-            className="mt-2 w-full rounded-btn border border-ink/25 bg-white/80 p-3 text-[17px] focus-visible:border-ink"
+            className="mt-2 w-full rounded-btn border border-ink/25 bg-white/80 p-3 text-[1.0625rem] focus-visible:border-ink"
           />
         </div>
       ))}
       {/* honeypot: hidden from people */}
-      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" />
-      {error ? <p role="alert" className="text-[16px] font-semibold text-watermelon-text">{error}</p> : null}
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[624.9375rem] h-0 w-0 opacity-0" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" />
+      {error ? <p role="alert" className="text-[1rem] font-semibold text-watermelon-text">{error}</p> : null}
       <button
         type="submit"
         disabled={filled === 0 || state === "sending"}
-        className="min-h-12 rounded-btn bg-watermelon px-6 text-[17px] font-semibold text-ink disabled:opacity-50"
+        className="min-h-12 rounded-btn bg-watermelon px-6 text-[1.0625rem] font-semibold text-ink disabled:opacity-50"
       >
         {state === "sending" ? "Sending…" : `Send ${filled || ""} ${filled === 1 ? "answer" : "answers"}`.replace("  ", " ")}
       </button>

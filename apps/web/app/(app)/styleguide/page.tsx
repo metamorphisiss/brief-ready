@@ -49,7 +49,7 @@ export default function StyleGuide() {
           Brief<span className="text-watermelon">Ready</span>
         </p>
         <p className="font-display text-3xl font-bold tracking-tight">Bricolage Grotesque for headlines and numbers</p>
-        <p className="text-[17px]">Geist for all interface text. Quote text sits at 19px with generous leading.</p>
+        <p className="text-[1.0625rem]">Geist for all interface text. Quote text sits at 19px with generous leading.</p>
         <p className="mono-label">Geist Mono for small labels · Original message · 3 Jan</p>
       </section>
 

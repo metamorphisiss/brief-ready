@@ -52,11 +52,11 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
       <div className="flex flex-col gap-4">
       {share ? (
         <>
-          <p className="text-[15px]">
+          <p className="text-[0.9375rem]">
             Send this link. The client sees only the {share.questions.length} {share.questions.length === 1 ? "question" : "questions"} you chose, and their answers arrive here as their own words.
           </p>
-          <div className="break-all rounded-btn border border-ink/20 bg-white/70 p-3 font-mono text-[14px]">{url}</div>
-          <p className="text-[14px] text-mute">
+          <div className="break-all rounded-btn border border-ink/20 bg-white/70 p-3 font-mono text-[0.875rem]">{url}</div>
+          <p className="text-[0.875rem] text-mute">
             Expires {new Date(share.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {share.ingested.length} {share.ingested.length === 1 ? "answer" : "answers"} received
           </p>
           <div className="flex flex-wrap gap-3">
@@ -65,10 +65,10 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
           </div>
         </>
       ) : all.length === 0 ? (
-        <p className="text-[15px]">Nothing is open right now, so there is nothing to ask.</p>
+        <p className="text-[0.9375rem]">Nothing is open right now, so there is nothing to ask.</p>
       ) : (
         <>
-          <p className="text-[15px]">Pick what to ask. Only these questions are shown to the client, never notes, rates or other projects.</p>
+          <p className="text-[0.9375rem]">Pick what to ask. Only these questions are shown to the client, never notes, rates or other projects.</p>
           <ul className="flex max-h-60 flex-col gap-1 overflow-auto">
             {all.map((q) => (
               <li key={q.id}>
@@ -84,13 +84,13 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
                       setPicked(next);
                     }}
                   />
-                  <span className="text-[15px]"><b>{q.label}.</b> <span className="text-mute">{q.text}</span></span>
+                  <span className="text-[0.9375rem]"><b>{q.label}.</b> <span className="text-mute">{q.text}</span></span>
                 </label>
               </li>
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-[15px]">
+            <label className="flex items-center gap-2 text-[0.9375rem]">
               Expires in
               <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="min-h-11 rounded-btn border border-ink/25 bg-white/70 px-2">
                 {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} days</option>)}
@@ -98,7 +98,7 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
             </label>
             <Button variant="primary" disabled={busy || chosen.size === 0} onClick={() => void create()}>Create client link</Button>
           </div>
-          {err ? <p role="alert" className="text-[14px] font-semibold text-watermelon-text">{err}</p> : null}
+          {err ? <p role="alert" className="text-[0.875rem] font-semibold text-watermelon-text">{err}</p> : null}
         </>
       )}
       </div>

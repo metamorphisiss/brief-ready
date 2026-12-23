@@ -88,19 +88,19 @@ export function OriginalCard({
         <span className="mono-label">exact words, never changed</span>
       </div>
       {selected ? (
-        <p className="border-b border-line bg-white/50 px-5 py-2 text-[15px]" aria-live="polite">
+        <p className="border-b border-line bg-white/50 px-5 py-2 text-[0.9375rem]" aria-live="polite">
           Showing the words behind: <b>{selected.label}</b>
           {selected.evidences.length === 0 ? " (nothing in the text yet)" : ""}
         </p>
       ) : null}
-      <div ref={box} className="relative max-h-[520px] overflow-auto px-5 py-4">
+      <div ref={box} className="relative max-h-[32.5rem] overflow-auto px-5 py-4">
         {blocks.map(({ p, segs }) => (
           <section key={p.index} className={cn(p.index > 0 && "mt-5 border-t border-dashed border-ink/20 pt-4")}>
             <h3 className="mono-label mb-2">
               {analysis.pastes.length > 1 ? `Paste ${p.index + 1} · ` : ""}
               {SOURCE_LABEL[p.sourceType]}
             </h3>
-            <p className="font-sans text-[19px] leading-[1.6] whitespace-pre-wrap">
+            <p className="font-sans text-[1.1875rem] leading-[1.6] whitespace-pre-wrap">
               {segs.map((s) => {
                 const text = analysis.original.slice(s.start, s.end);
                 const strong = s.strong;
@@ -132,7 +132,7 @@ export function OriginalCard({
           </section>
         ))}
       </div>
-      <p className="border-t border-line px-5 py-3 text-[14px] text-mute">
+      <p className="border-t border-line px-5 py-3 text-[0.875rem] text-mute">
         <span className="rounded-sm bg-lavender px-1">Confirmed</span>{" "}
         <span className="rounded-sm bg-lemon px-1">Unclear</span>{" "}
         <span className="border-b-2 border-dashed border-ink px-1">Not applicable</span>{" "}

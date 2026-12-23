@@ -83,7 +83,7 @@ export function Board({ project }: { project: Project }) {
       </div>
 
       {board.length === 0 ? (
-        <p className="text-[16px]">Pick a few layouts and palettes below. Send them to the client, then note which ones they liked. It shows on the Look card.</p>
+        <p className="text-[1rem]">Pick a few layouts and palettes below. Send them to the client, then note which ones they liked. It shows on the Look card.</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {board.map((b) => (
@@ -103,12 +103,12 @@ export function Board({ project }: { project: Project }) {
                     type="button"
                     aria-pressed={b.reaction === r.id}
                     onClick={() => save(board.map((x) => (x.id === b.id ? { ...x, reaction: x.reaction === r.id ? "none" : r.id } : x)))}
-                    className={cn("min-h-9 rounded-chip px-3 text-[14px] font-semibold", b.reaction === r.id ? (r.id === "liked" ? "bg-lavender text-ink" : r.id === "no" ? "bg-watermelon text-ink" : "bg-lemon text-ink") : "border border-ink/25 hover:border-ink")}
+                    className={cn("min-h-9 rounded-chip px-3 text-[0.875rem] font-semibold", b.reaction === r.id ? (r.id === "liked" ? "bg-lavender text-ink" : r.id === "no" ? "bg-watermelon text-ink" : "bg-lemon text-ink") : "border border-ink/25 hover:border-ink")}
                   >
                     {r.label}
                   </button>
                 ))}
-                <button type="button" onClick={() => save(board.filter((x) => x.id !== b.id))} className="ml-auto min-h-9 px-2 text-[14px] font-semibold text-mute underline underline-offset-4 hover:text-ink">Remove</button>
+                <button type="button" onClick={() => save(board.filter((x) => x.id !== b.id))} className="ml-auto min-h-9 px-2 text-[0.875rem] font-semibold text-mute underline underline-offset-4 hover:text-ink">Remove</button>
               </div>
             </li>
           ))}
@@ -116,11 +116,11 @@ export function Board({ project }: { project: Project }) {
       )}
 
       <details className="rounded-btn border border-ink/15 bg-white/50 p-3">
-        <summary className="min-h-9 cursor-pointer text-[15px] font-semibold">Add layouts and palettes</summary>
+        <summary className="min-h-9 cursor-pointer text-[0.9375rem] font-semibold">Add layouts and palettes</summary>
         <p className="mono-label mt-3">Layouts</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {LAYOUTS.map((l) => (
-            <button key={l.id} type="button" disabled={has("layout", l.id)} onClick={() => add("layout", l.id)} className="min-h-10 rounded-chip border border-ink/25 px-3 text-[15px] font-semibold enabled:hover:border-ink disabled:opacity-40">
+            <button key={l.id} type="button" disabled={has("layout", l.id)} onClick={() => add("layout", l.id)} className="min-h-10 rounded-chip border border-ink/25 px-3 text-[0.9375rem] font-semibold enabled:hover:border-ink disabled:opacity-40">
               {l.name}
             </button>
           ))}
@@ -128,7 +128,7 @@ export function Board({ project }: { project: Project }) {
         <p className="mono-label mt-4">Palettes</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {PALETTES.map((p) => (
-            <button key={p.id} type="button" disabled={has("palette", p.id)} onClick={() => add("palette", p.id)} className="inline-flex min-h-10 items-center gap-2 rounded-chip border border-ink/25 px-3 text-[15px] font-semibold enabled:hover:border-ink disabled:opacity-40">
+            <button key={p.id} type="button" disabled={has("palette", p.id)} onClick={() => add("palette", p.id)} className="inline-flex min-h-10 items-center gap-2 rounded-chip border border-ink/25 px-3 text-[0.9375rem] font-semibold enabled:hover:border-ink disabled:opacity-40">
               <span className="flex overflow-hidden rounded-sm">{p.colors.map((c) => <i key={c} className="h-4 w-3" style={{ background: c }} />)}</span>
               {p.name}
             </button>

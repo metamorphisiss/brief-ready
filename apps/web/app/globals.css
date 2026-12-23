@@ -42,6 +42,17 @@
   --radius-panel: 20px;
 }
 
+/*
+ * One scale for the whole site: every size is in rem, and this sets what a rem is.
+ * 16px on a 1920-wide window, smaller on smaller laptops (never under 14px), larger on big monitors.
+ * Phones keep the browser's own size.
+ */
+@media (min-width: 900px) {
+  html {
+    font-size: clamp(14px, calc(6.8px + 0.48vw), 19px);
+  }
+}
+
 html {
   color-scheme: dark;
   background: var(--paper);
@@ -50,7 +61,7 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -58,7 +69,7 @@ body {
 /* small mono section label, e.g. "ORIGINAL MESSAGE · 3 JAN" */
 .mono-label {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -133,7 +144,7 @@ html[data-reduce-motion="true"] *::after {
 
 /* Pages use the whole screen: no fixed max width, just side padding that grows with the window. */
 @utility page-x {
-  padding-inline: clamp(20px, 3.5vw, 96px);
+  padding-inline: clamp(1.25rem, 3.5vw, 6rem);
 }
 
 /* privacy art: the resting state of each element is the finished picture */

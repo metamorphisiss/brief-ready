@@ -22,10 +22,10 @@ export function QuoteSettingsCard() {
   return (
     <Card tone="cantaloupe" className="flex flex-col gap-4">
       <MonoLabel tone="cantaloupe">Quote defaults</MonoLabel>
-      <p className="max-w-2xl text-[15px]">These start as placeholder numbers. Set your own rates. Every quote shows its working, so the client can see where a price comes from.</p>
+      <p className="max-w-2xl text-[0.9375rem]">These start as placeholder numbers. Set your own rates. Every quote shows its working, so the client can see where a price comes from.</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FIELDS.map((f) => (
-          <label key={f.key} className="flex flex-col gap-1 text-[15px] font-semibold">
+          <label key={f.key} className="flex flex-col gap-1 text-[0.9375rem] font-semibold">
             {f.label}
             <input
               type="number"
@@ -33,9 +33,9 @@ export function QuoteSettingsCard() {
               step={f.step ?? 1}
               value={quote[f.key]}
               onChange={(e) => setPrefs({ quote: { ...quote, [f.key]: Math.max(0, Number(e.target.value) || 0) } })}
-              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[16px] font-normal"
+              className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem] font-normal"
             />
-            <span className="text-[13px] font-normal text-mute">{f.hint}</span>
+            <span className="text-[0.875rem] font-normal text-mute">{f.hint}</span>
           </label>
         ))}
       </div>

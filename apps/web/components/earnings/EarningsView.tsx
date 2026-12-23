@@ -15,7 +15,7 @@ function Big({ label, value, tone }: { label: string; value: number; tone: "plai
   return (
     <Card tone={tone} className="flex flex-col gap-2">
       <MonoLabel tone={tone === "plain" ? undefined : tone}>{label}</MonoLabel>
-      <p className="font-display text-[clamp(30px,3.4vw,46px)] leading-none font-bold tracking-tight">
+      <p className="font-display text-[clamp(1.875rem,3.4vw,2.875rem)] leading-none font-bold tracking-tight">
         <CountUp key={value} to={value} from={0} duration={0.9} trigger="load" prefix="₹" separator="," />
       </p>
     </Card>
@@ -54,9 +54,9 @@ export function EarningsView() {
         <ol className="flex h-44 items-end gap-2" aria-label="Money received each month">
           {e.monthly.map((m) => (
             <li key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${monthName(m.month)}: ${inr(m.amount)}`}>
-              <span className="text-[12px] text-mute">{m.amount ? inr(m.amount) : ""}</span>
+              <span className="text-[0.875rem] text-mute">{m.amount ? inr(m.amount) : ""}</span>
               <span className={cn("w-full rounded-t-md", m.amount ? "bg-ink" : "bg-ink/10")} style={{ height: `${m.amount ? Math.max(6, (m.amount / max) * 100) : 4}%` }} />
-              <span className="font-mono text-[12px] text-mute">{monthName(m.month)}</span>
+              <span className="font-mono text-[0.875rem] text-mute">{monthName(m.month)}</span>
             </li>
           ))}
         </ol>
@@ -65,19 +65,19 @@ export function EarningsView() {
       <Card className="flex flex-col gap-3">
         <MonoLabel>By project</MonoLabel>
         {empty ? (
-          <p className="text-[16px] text-mute">
+          <p className="text-[1rem] text-mute">
             No money yet. Open a project, build its quote, and press <b className="text-ink">Accept quote</b>. The payment plan it creates is what fills this page. <Link href="/home" className="font-semibold text-ink underline underline-offset-4">Go to Home</Link>
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[16px]">
+            <table className="w-full min-w-[40rem] text-left text-[1rem]">
               <thead>
                 <tr className="mono-label"><th className="py-2 font-medium">Project</th><th className="py-2 font-medium">Stage</th><th className="py-2 text-right font-medium">Total</th><th className="py-2 text-right font-medium">Paid</th><th className="py-2 text-right font-medium">Waiting</th><th className="py-2 text-right font-medium">Overdue</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {e.rows.filter((r) => r.total > 0).map((r) => (
                   <tr key={r.id}>
-                    <td className="py-3 pr-3"><Link href={`/p/${r.id}`} className="font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{r.name}</Link><span className="block text-[14px] text-mute">{r.clientName}</span></td>
+                    <td className="py-3 pr-3"><Link href={`/p/${r.id}`} className="font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{r.name}</Link><span className="block text-[0.875rem] text-mute">{r.clientName}</span></td>
                     <td className="py-3 pr-3 capitalize">{r.stage}</td>
                     <td className="py-3 text-right">{inr(r.total)}</td>
                     <td className="py-3 text-right">{inr(r.paid)}</td>
