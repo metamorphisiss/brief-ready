@@ -20,7 +20,7 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const share = project.share && !project.share.revoked ? project.share : null;
+  const share = project.share && !project.share.revoked && !project.share.inactiveReason ? project.share : null;
   const chosen = picked ?? new Set(all.slice(0, 5).map((q) => q.id));
   const url = share && typeof window !== "undefined" ? `${window.location.origin}/c/${share.token}` : "";
 
@@ -60,7 +60,7 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
             Expires {new Date(share.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {share.ingested.length} {share.ingested.length === 1 ? "answer" : "answers"} received
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button variant="dark" onClick={() => void copyText(url).then(() => toast("Link copied"))}>Copy link</Button>
+            <Button variant="dark" onClick={() => void copyText(url).then((ok) => toast(ok ? "Link copied" : "Could not copy."))}>Copy link</Button>
             <Button variant="outline" onClick={() => void revoke()}>Turn off link</Button>
           </div>
         </>

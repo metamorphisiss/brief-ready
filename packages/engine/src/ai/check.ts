@@ -43,7 +43,7 @@ export function prepareAiCheck(a: Analysis, ctx: CheckContext = {}): PrepareResu
       mask,
       request: buildAiRequest(payload, a.evaluation.projectType),
       open: payload.points.length,
-      cacheInput: cacheKeyInput(JSON.stringify(payload)),
+      cacheInput: cacheKeyInput(JSON.stringify(payload), a.evaluation.projectType),
     },
   };
 }

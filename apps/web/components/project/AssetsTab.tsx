@@ -40,9 +40,9 @@ function FolderTile({ f, onChange }: { f: AssetFolder; onChange: (next: AssetFol
         <p className="text-[1rem] text-mute">{f.files.length === 0 ? "No files" : `${f.files.length} ${f.files.length === 1 ? "file" : "files"}`}</p>
       </div>
       {f.files.length ? (
-        <ul className="text-[0.875rem] text-mute">
-          {f.files.slice(0, 3).map((x) => (
-            <li key={x.name} className="truncate">{x.name} · {kb(x.size)}</li>
+        <ul className="text-[14px] text-mute">
+          {f.files.slice(0, 3).map((x, i) => (
+            <li key={`${x.name}-${x.size}-${i}`} className="truncate">{x.name} · {kb(x.size)}</li>
           ))}
           {f.files.length > 3 ? <li>and {f.files.length - 3} more</li> : null}
         </ul>

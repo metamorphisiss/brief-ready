@@ -17,10 +17,37 @@ const credentials = z.object({
 });
 
 async function origin(): Promise<string> {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL;
+  if (configured) {
+    try {
+      const u = new URL(configured);
+      if (u.protocol === "http:" || u.protocol === "https:") return u.origin;
+    } catch {
+      // fall through to host header check
+    }
+  }
+
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
+  const rawHost = h.get("host")?.trim() ?? "localhost:3000";
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost);
+  const protoHeader = h.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const proto = protoHeader === "https" || !isLocal ? "https" : "http";
+
+  const allowlist = (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const forwardedHost = h.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host =
+    forwardedHost && (forwardedHost === rawHost || allowlist.includes(`${proto}://${forwardedHost}`))
+      ? forwardedHost
+      : rawHost;
+
+  try {
+    return new URL(`${proto}://${host}`).origin;
+  } catch {
+    return "http://localhost:3000";
+  }
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {

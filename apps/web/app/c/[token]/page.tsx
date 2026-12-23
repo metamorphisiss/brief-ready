@@ -13,7 +13,7 @@ const MESSAGE = {
 /** Public client page: mobile-first, shows only the questions the freelancer chose to share. */
 export default async function ClientPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const found = lookup(token);
+  const found = await lookup(token);
 
   if (found.status !== "ok") {
     const [title, body] = MESSAGE[found.status];

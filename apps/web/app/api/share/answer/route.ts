@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { checkAnswers } from "@/lib/engine";
+import { clientIp } from "@/lib/http";
 import { addSubmission, allowSubmission, lookup } from "@/lib/share/server";
 
 export const runtime = "nodejs";
@@ -20,15 +21,15 @@ export async function POST(req: NextRequest) {
 
   if (website) return NextResponse.json({ ok: true }); // a bot: say thanks, store nothing
 
-  const found = lookup(token);
+  const found = await lookup(token);
   if (found.status !== "ok") return NextResponse.json({ ok: false, reason: found.status }, { status: 410 });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = clientIp(req);
   if (!allowSubmission(token, ip)) return NextResponse.json({ ok: false, reason: "rate_limited" }, { status: 429 });
 
   const checked = checkAnswers(found.share.questions, answers);
   if (!checked.ok) return NextResponse.json({ ok: false, reason: checked.reason }, { status: 422 });
 
-  addSubmission(found.share, checked.answers);
+  await addSubmission(found.share, checked.answers);
   return NextResponse.json({ ok: true });
 }

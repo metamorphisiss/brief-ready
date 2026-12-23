@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { DEFAULT_EXPIRY_DAYS, MAX_SHARE_QUESTIONS } from "@/lib/engine";
-import { createShare, isOwner, lookup, revoke } from "@/lib/share/server";
+import { clientIp } from "@/lib/http";
+import { allowCreateShare, createShare, isOwner, lookup, revoke } from "@/lib/share/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -31,17 +33,27 @@ export async function POST(req: NextRequest) {
   const b = parsed.data;
 
   if (b.action === "create") {
-    const r = createShare({ questions: b.questions as never, fromName: b.fromName, expiryDays: b.expiryDays });
+    let who = `ip:${clientIp(req)}`;
+    const supabase = await createClient();
+    if (supabase) {
+      const userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+      if (!userId) return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
+      who = `user:${userId}`;
+    }
+    if (!allowCreateShare(who)) {
+      return NextResponse.json({ ok: false, reason: "rate_limited" }, { status: 429 });
+    }
+    const r = await createShare({ questions: b.questions as never, fromName: b.fromName, expiryDays: b.expiryDays });
     return NextResponse.json({ ok: true, ...r });
   }
 
-  const found = lookup(b.token);
+  const found = await lookup(b.token);
   const rec = found.status === "ok" ? found.share : null;
   if (!rec) return NextResponse.json({ ok: false, reason: found.status });
   if (!isOwner(rec, b.ownerKey)) return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
 
   if (b.action === "revoke") {
-    revoke(b.token);
+    await revoke(b.token);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ ok: true, submissions: rec.submissions });

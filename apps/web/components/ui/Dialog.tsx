@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 
 /** Native <dialog>: focus trap, Esc to close and backdrop come from the browser. */
@@ -19,6 +19,7 @@ export function Dialog({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const el = ref.current;
@@ -34,11 +35,11 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="dialog-title"
-      className={`m-auto ${wide ? "w-[min(94vw,48.75rem)]" : "w-[min(92vw,32.5rem)]"} rounded-panel border border-line bg-card p-0 text-ink backdrop:bg-ink/60`}
+      aria-labelledby={titleId}
+      className={`m-auto ${wide ? "w-[min(94vw,780px)]" : "w-[min(92vw,520px)]"} rounded-panel border border-line bg-card p-0 text-ink backdrop:bg-ink/60`}
     >
       <div className="flex items-start justify-between gap-4 p-6 pb-2">
-        <h2 id="dialog-title" className="font-display text-2xl font-bold tracking-tight">
+        <h2 id={titleId} className="font-display text-2xl font-bold tracking-tight">
           {title}
         </h2>
         <button

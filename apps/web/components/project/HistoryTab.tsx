@@ -137,9 +137,9 @@ export function HistoryTab({ project, analysis }: { project: Project; analysis: 
                   <div className="mt-2 h-2 rounded-full bg-ink/10" aria-hidden>
                     <div className="h-2 rounded-full bg-ink" style={{ width: `${(100 * r.count) / max}%` }} />
                   </div>
-                  <p className="mt-2 text-[0.875rem] text-mute">Holding open: {r.nodes.map((n) => n.label).join(", ")}</p>
-                  <p className="mt-2 text-[0.9375rem]">{r.fix}</p>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void copyText(r.fix).then(() => toast("Question copied"))}>Copy question</Button>
+                  <p className="mt-2 text-[14px] text-mute">Holding open: {r.nodes.map((n) => n.label).join(", ")}</p>
+                  <p className="mt-2 text-[15px]">{r.fix}</p>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void copyText(r.fix).then((ok) => toast(ok ? "Question copied" : "Could not copy."))}>Copy question</Button>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,4 @@
-import type { Analysis } from "@/lib/engine";
-import { topicCounts } from "@/lib/engine";
+import { analyse, topicCounts, type Analysis } from "@/lib/engine";
 import type { Project } from "@/lib/projects";
 import { inr } from "@/lib/money";
 
@@ -44,10 +43,28 @@ export function eventsFor(p: Project, a: Analysis, today: Date): AgendaEvent[] {
     out.push({ id: `${p.id}:submit`, projectId: p.id, projectName: p.name, clientName: p.clientName, date: dl.value, kind: "submit", label: `${who}'s submit`, overdue: dl.value < t && p.stage !== "delivered" && p.stage !== "paid" });
   }
 
-  const lastClient = Math.max(0, ...p.pastes.map((x) => Date.parse(x.at) || 0));
-  for (const d of p.drafts ?? []) {
-    if (!d.sentAt) continue;
-    const sent = Date.parse(d.sentAt);
+  const drafts = (p.drafts ?? []).filter((d) => Boolean(d.sentAt));
+  let lastClient = 0;
+  if (drafts.length > 0) {
+    const earliestSent = Math.min(...drafts.map((d) => Date.parse(d.sentAt!)));
+    for (const x of p.pastes) {
+      const at = Date.parse(x.at) || 0;
+      if (at <= earliestSent || at <= lastClient) continue;
+      if (x.source === "client_link") {
+        lastClient = at;
+        continue;
+      }
+      const parsed = analyse(x.text, {
+        sourceType: x.sourceType,
+        restore: x.restore,
+        roles: p.roles,
+        projectType: p.projectType,
+      });
+      if (parsed.clean.messages.some((m) => m.role === "client")) lastClient = at;
+    }
+  }
+  for (const d of drafts) {
+    const sent = Date.parse(d.sentAt!);
     if (lastClient > sent) continue; // they answered after this message
     const due = isoDay(addDays(new Date(sent), REPLY_WAIT_DAYS));
     const late = due < t;

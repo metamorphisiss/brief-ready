@@ -14,7 +14,10 @@ import type { AiState } from "@/lib/useAnalysis";
 
 const destination = (p: AiPrefs) =>
   p.mode === "hosted"
-    ? "the free AI chain on our server (Groq, then OpenRouter, then Cloudflare" + (p.allowTraining ? ", then Gemini" : "") + ")"
+    ? "the free AI chain configured on our server" +
+      (p.allowTraining
+        ? " (may include providers that train on prompts, if enabled on the server)"
+        : " (excluding providers that train on prompts)")
     : p.mode === "own"
       ? `your ${p.own.provider} account, straight from this browser (your key never reaches our server)`
       : `the model on your own computer at ${p.local.baseUrl}`;

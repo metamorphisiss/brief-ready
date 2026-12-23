@@ -30,6 +30,7 @@ export interface ShareLink {
   /** Submission ids already added as pastes. */
   ingested: string[];
   revoked?: boolean;
+  inactiveReason?: "revoked" | "expired" | "missing";
 }
 
 /** A message the user drafted (copied or opened) for the client. */
@@ -187,7 +188,7 @@ export function useProject(id: string): Project | null | undefined {
   return all.find((p) => p.id === id) ?? null; // null = not found
 }
 
-const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random()));
+export const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random()));
 
 export function createProject(input: {
   name: string;
@@ -277,6 +278,21 @@ export function setShare(id: string, share: ShareLink | null) {
     if (share) next.share = share;
     else delete next.share;
     return next;
+  });
+}
+
+/** Marks the project's share link inactive only if it still matches `token` (avoids stale closure overwrites). */
+export function markShareInactive(id: string, token: string, reason: "revoked" | "expired" | "missing") {
+  update(id, (p) => {
+    if (!p.share || p.share.token !== token) return p;
+    return {
+      ...p,
+      share: {
+        ...p.share,
+        revoked: reason === "revoked" ? true : p.share.revoked,
+        inactiveReason: reason,
+      },
+    };
   });
 }
 
