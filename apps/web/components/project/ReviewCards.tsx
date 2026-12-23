@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Card, MonoLabel, type Tone } from "@/components/ui/Card";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import { Chip } from "@/components/ui/Chip";
+import { Section } from "@/components/ui/Section";
 import { formatValue, type Analysis, type NodeResult } from "@/lib/engine";
 import { cn } from "@/lib/cn";
 import { AiTag, usePulse } from "./aiContext";
@@ -67,14 +69,41 @@ export function SummaryCard({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const settled = nodes.filter((n) => n.state === "confirmed" || n.state === "ruled_out").length;
+  const main = nodes[0];
+  // one line that answers "where does this stand?"
+  const headline =
+    nodes.length > 1 && title === "Hosting"
+      ? `${settled} of ${nodes.length}`
+      : main.state === "confirmed" && main.value
+        ? formatValue(main.value)
+        : main.state === "confirmed"
+          ? "Settled"
+          : main.state === "ruled_out"
+            ? "Not needed"
+            : "Not set";
   return (
-    <Card tone={tone} className="flex h-full flex-col gap-3">
-      <MonoLabel tone={tone}>{title}</MonoLabel>
-      <div className="flex flex-1 flex-col gap-1">
-        {nodes.map((n) => (
-          <SummaryRow key={n.id} n={n} on={selectedId === n.id} onSelect={onSelect} />
-        ))}
-      </div>
+    <Card tone={tone} className="flex flex-col gap-3 !p-4">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex flex-col gap-2 text-left">
+        <span className="flex items-center justify-between gap-2">
+          <MonoLabel tone={tone}>{title}</MonoLabel>
+          <ChevronDownIcon width={18} height={18} className={cn("transition-transform", open && "rotate-180")} />
+        </span>
+        <span className="font-display text-[26px] leading-tight font-extrabold tracking-tight">{headline}</span>
+        <span className="flex gap-1.5">
+          {nodes.map((n) => (
+            <Chip key={n.id} status={n.state} />
+          ))}
+        </span>
+      </button>
+      {open ? (
+        <div className="flex flex-col gap-1 border-t border-line pt-2">
+          {nodes.map((n) => (
+            <SummaryRow key={n.id} n={n} on={selectedId === n.id} onSelect={onSelect} />
+          ))}
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -82,28 +111,24 @@ export function SummaryCard({
 function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }: { n: NodeResult; open: boolean; selected: boolean; onToggle: () => void; onSelect: () => void; who?: (messageId: string) => string; onShowOriginal?: () => void }) {
   const pulse = usePulse(n.id);
   return (
-    <li className={cn("rounded-btn border", selected ? "border-ink bg-white" : "border-ink/15 bg-white/60", pulse)}>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onSelect} className="flex min-h-12 flex-1 flex-wrap items-center justify-between gap-2 px-3 py-2 text-left" aria-pressed={selected}>
-          <span className="font-semibold">{n.label}</span>
-          <span className="flex items-center gap-2">
-            {n.value ? <span className="text-[15px] font-semibold">{formatValue(n.value)}</span> : null}
-            <AiTag n={n} />
-            <Chip status={stateToChip(n.state)} />
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-label={`${open ? "Hide" : "Show"} details for ${n.label}`}
-          className="grid size-12 shrink-0 place-items-center rounded-btn hover:bg-ink/5"
-        >
-          <span className={cn("text-xl transition-transform", open && "rotate-90")}>›</span>
-        </button>
-      </div>
+    <li className={cn("border-b border-line last:border-b-0", pulse)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          onToggle();
+          if (!selected) onSelect();
+        }}
+        className="flex min-h-12 w-full items-center gap-3 rounded-btn px-2 py-2 text-left hover:bg-ink/5"
+      >
+        <span aria-hidden className={cn("w-3 text-xl text-mute transition-transform", open && "rotate-90")}>›</span>
+        <span className="min-w-0 flex-1 text-[17px] font-semibold">{n.label}</span>
+        {n.value ? <span className="max-w-[45%] truncate text-[15px] text-mute">{formatValue(n.value)}</span> : null}
+        <AiTag n={n} />
+        <Chip status={stateToChip(n.state)} />
+      </button>
       {open ? (
-        <div className="border-t border-line px-3 py-3 text-[15px]">
+        <div className="mb-2 ml-8 rounded-btn bg-white/70 px-4 py-3 text-[15px]">
           {n.evidences.length ? (
             <ul className="flex flex-col gap-1">
               {n.evidences.map((e, i) => (
@@ -160,9 +185,9 @@ export function PointsList({
   const hidden = nodes.length - visible.length;
   const allOpen = visible.length > 0 && visible.every((n) => openIds.includes(n.id));
   return (
-    <Card tone="lemon">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <MonoLabel tone="lemon">{title}</MonoLabel>
+    <Card tone="lemon" className="!p-4">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-2">
+        <h3 className="font-display text-[21px] font-bold tracking-tight">{title}</h3>
         <button
           type="button"
           className="min-h-9 rounded-btn px-2 text-[14px] font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
@@ -171,7 +196,7 @@ export function PointsList({
           {allOpen ? "Collapse all" : "Expand all"}
         </button>
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col">
         {visible.map((n) => (
           <PointRow
             key={n.id}
@@ -194,26 +219,25 @@ export function PointsList({
   );
 }
 
-import { ChevronDownIcon } from "@/components/ui/icons";
-
 export function LookCard({ analysis, selectedId, onSelect, boardNote }: { analysis: Analysis; selectedId: string | null; onSelect: (id: string) => void; boardNote?: string }) {
   const style = analysis.evaluation.byId["look.style"];
   const logo = analysis.evaluation.byId["look.logo"];
   const vibe = [...new Set(style.vagueHits.map((h) => h.term))];
   const pulseStyle = usePulse(style.id);
   const pulseLogo = usePulse(logo.id);
-  const [open, setOpen] = useState(true);
   const settled = [style, logo].filter((n) => n.state === "confirmed" || n.state === "ruled_out").length;
   return (
-    <Card tone="watermelon" className="flex flex-col gap-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-11 items-center justify-between gap-3 text-left">
-        <MonoLabel tone="watermelon">Look</MonoLabel>
-        <span className="flex items-center gap-2">
-          <span className="rounded-chip bg-white/80 px-2.5 py-1 text-[14px] font-semibold">{settled} of 2</span>
-          <ChevronDownIcon width={20} height={20} className={cn("transition-transform", open && "rotate-180")} />
-        </span>
-      </button>
-      {open ? <div className="flex flex-col gap-1">
+    <Section
+      title="Look"
+      summary={
+        <>
+          <Chip status={style.state} />
+          <Chip status={logo.state} />
+          {settled} of 2
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1">
         <button type="button" onClick={() => onSelect(style.id)} aria-pressed={selectedId === style.id} className={rowClass(selectedId === style.id, pulseStyle)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[15px] font-semibold">{style.label}</span>
@@ -232,7 +256,7 @@ export function LookCard({ analysis, selectedId, onSelect, boardNote }: { analys
           <span className="flex items-center gap-2 text-[15px]"><Answer n={logo} /> <Chip status={logo.state} /></span>
         </button>
         {boardNote ? <p className="-mx-3 rounded-btn bg-white/70 p-3 text-[15px] font-semibold">{boardNote}</p> : null}
-      </div> : null}
-    </Card>
+      </div>
+    </Section>
   );
 }

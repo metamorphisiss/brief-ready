@@ -95,7 +95,7 @@ export function AiBar({ project, rules, ai }: { project: Project; rules: Analysi
             </p>
             <div>
               <h3 className="mono-label">Messages ({prep.prepared.payload.messages.length})</h3>
-              <ul className="mt-2 flex max-h-56 flex-col gap-1.5 overflow-auto rounded-card border border-line bg-white/70 p-3 text-[15px]">
+              <ul className="mt-2 flex max-h-56 flex-col gap-1.5 overflow-auto panel-cream rounded-card border border-line p-3 text-[15px]">
                 {prep.prepared.payload.messages.map((m) => (
                   <li key={m.id}><span className="font-semibold">{m.role}:</span> {m.text}</li>
                 ))}

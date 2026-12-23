@@ -9,7 +9,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <aside className="grain on-dark relative hidden overflow-hidden bg-ink p-12 text-on-dark md:flex md:flex-col md:justify-between">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-24 -right-24 size-[520px] rounded-full bg-cantaloupe/30 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 size-[520px] rounded-full bg-white/50 blur-3xl"
         />
         <Link href="/" className="relative">
           <Wordmark dark />

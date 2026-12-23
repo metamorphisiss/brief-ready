@@ -1,41 +1,82 @@
 /* The ONLY place hex codes live.
- * Palette (from the landing page the user chose): deep teal, cream, orange, mint, yellow, salmon.
- * Token names are kept from the first palette so components did not change:
- *   lavender = mint (Confirmed, "New"), lemon = yellow (Unclear), cantaloupe = salmon (Changed, warm fills),
- *   watermelon = orange (primary button, Conflict, urgent). */
+ * The app uses the same dark scheme as the landing page: deep teal ground, cream text, orange, mint, yellow, salmon.
+ * Token names are historical: lavender = mint, lemon = yellow, cantaloupe = salmon, watermelon = orange,
+ * ink = the foreground (cream), on-dark = text that sits on an ink-coloured (cream) surface. */
 :root {
-  /* brights */
   --lavender: #8fe3b7; /* mint: Confirmed, brand highlight, "New" */
-  --lemon: #f3c94b; /* yellow: Unclear, highlighter, sparkles */
+  --lemon: #f3c94b; /* yellow: Unclear */
   --cantaloupe: #ffa98b; /* salmon: Changed, warm fills */
   --watermelon: #ff5c2e; /* orange: primary button, Conflict, urgent */
 
-  /* neutrals */
-  --ink: #0d2a28; /* deep teal: dark base, all text on light surfaces */
-  --ink-2: #143a36; /* raised dark surfaces */
-  --ink-3: #1f4f49; /* borders and hover on dark */
-  --paper: #f3eedd; /* app background (light areas) */
-  --card: #fbf8ee; /* cards on paper */
-  --mute: #4c5f59; /* secondary text on paper */
-  --line: rgba(13, 42, 40, 0.14);
-  --on-dark: #eee8d6; /* text on ink */
-  --on-dark-mute: #a9b8ae;
+  --deep: #0d2a28;
+  --night: #081f1d;
+  --cream: #eee8d6;
 
-  /* text-safe accents on light surfaces (the brights are too pale for small text) */
-  --lavender-text: #17704a;
-  --watermelon-text: #b8350f;
+  --ink: var(--cream);
+  --ink-2: #ddd6c0;
+  --ink-3: #8fe3b7;
+  --paper: var(--deep);
+  --card: #143a36;
+  --surface: #1c4a43; /* what "white" means in this theme: a raised surface */
+  --mute: #a9b8ae;
+  --line: rgba(238, 232, 214, 0.16);
+  --on-dark: var(--deep);
+  --on-dark-mute: #4c5f59;
 
-  /* chips (light surfaces) */
+  /* status dots, readable on cream and on teal */
+  --dot-ok: #1f9d63;
+  --dot-warn: #e09b00;
+  --dot-off: #8a9a94;
+
+  --lavender-text: #8fe3b7;
+  --watermelon-text: #ff7a52;
+
+  /* chips */
   --chip-confirmed-bg: #b7ecd0;
   --chip-confirmed-fg: #0b4a30;
   --chip-unclear-bg: var(--lemon);
-  --chip-unclear-fg: var(--ink);
+  --chip-unclear-fg: var(--deep);
   --chip-conflict-bg: var(--watermelon);
-  --chip-conflict-fg: var(--ink);
+  --chip-conflict-fg: var(--deep);
   --chip-changed-bg: var(--cantaloupe);
-  --chip-changed-fg: var(--ink);
+  --chip-changed-fg: var(--deep);
   --chip-new-bg: var(--lavender);
-  --chip-new-fg: var(--ink);
+  --chip-new-fg: var(--deep);
+}
+
+@layer components {
+  /* anything on a solid bright colour reads in deep teal */
+  :is(.bg-lemon, .bg-lavender, .bg-cantaloupe, .bg-watermelon) {
+    --ink: var(--deep);
+    --mute: #1f3a36;
+    --line: rgba(13, 42, 40, 0.2);
+    color: var(--deep);
+  }
+  /* content boxes: cream sheets on the teal ground, so they stand apart */
+  .panel-cream {
+    --ink: var(--deep);
+    --ink-2: #143a36;
+    --ink-3: #143a36;
+    --card: var(--cream);
+    --surface: #fbf8ee;
+    --mute: #4c5f59;
+    --line: rgba(13, 42, 40, 0.14);
+    --on-dark: var(--cream);
+    --on-dark-mute: #a9b8ae;
+    --lavender-text: #17704a;
+    --watermelon-text: #b8350f;
+    background-color: var(--card);
+    color: var(--ink);
+    color-scheme: light;
+  }
+  /* panels that are meant to be darker than the page keep cream text */
+  .on-dark {
+    --ink: var(--night);
+    --ink-2: #143a36;
+    --ink-3: #1f4f49;
+    --on-dark: var(--cream);
+    --on-dark-mute: #a9b8ae;
+  }
 }
 
 /* Landing page scheme (dark teal and orange), sampled from the page the user chose. Only the public landing uses it. */

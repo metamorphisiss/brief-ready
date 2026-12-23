@@ -63,7 +63,7 @@ export function PreviewSheet({
       </p>
 
       {mapping ? (
-        <fieldset className="mt-5 rounded-card border border-line bg-lemon/40 p-4">
+        <fieldset className="mt-5 rounded-card border border-line bg-white/50 p-4">
           <legend className="px-1 font-semibold">Which one is you?</legend>
           <p className="mb-3 text-[15px] text-mute">Your own words never count as the client&apos;s answers.</p>
           <ul className="flex flex-col gap-2">

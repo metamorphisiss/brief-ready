@@ -42,6 +42,7 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
   const [slotB, setSlotB] = useState("");
   const [edited, setEdited] = useState<{ base: string; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [more, setMore] = useState(false);
 
   const draft = draftMessage(analysis, {
     topic,
@@ -126,13 +127,19 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
             </button>
           ))}
         </span>
+        <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="min-h-11 rounded-btn px-2 text-[14px] font-semibold underline underline-offset-4">
+          {more ? "Fewer options" : "Options"}
+        </button>
+      </div>
+
+      {more ? (
         <label className="inline-flex items-center gap-2 text-[15px]">
           <span className="text-on-dark-mute">Tone</span>
           <select value={prefs.tone} onChange={(e) => setPrefs({ tone: e.target.value as MessageTone })} className={field}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </label>
-      </div>
+      ) : null}
 
       {topic === "Meet" ? (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -145,7 +152,7 @@ export function AskAbout({ project, analysis }: { project: Project; analysis: An
             <input value={slotB} onChange={(e) => setSlotB(e.target.value)} placeholder="Thu 11 am" className={field} />
           </label>
         </div>
-      ) : (
+      ) : !more ? null : (
         <label className="flex flex-col gap-1 text-[14px] text-on-dark-mute">
           Reply by (optional)
           <input value={replyBy} onChange={(e) => setReplyBy(e.target.value)} placeholder="Friday 19 Dec" className={field} />

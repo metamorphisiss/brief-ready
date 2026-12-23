@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { AlertIcon, BanIcon, ChangedIcon, CheckIcon, DashIcon, PlusIcon, QuestionIcon } from "./icons";
 
 export type ChipStatus =
   | "confirmed"
@@ -12,50 +10,21 @@ export type ChipStatus =
   | "conflict"
   | "removed";
 
-/** One meaning per colour; always a text label and an icon, never colour alone. */
-const config: Record<ChipStatus, { label: string; className: string; icon: ReactNode }> = {
-  confirmed: {
-    label: "Confirmed",
-    className: "bg-[var(--chip-confirmed-bg)] text-[var(--chip-confirmed-fg)]",
-    icon: <CheckIcon />,
-  },
-  unclear: {
-    label: "Unclear",
-    className: "bg-[var(--chip-unclear-bg)] text-[var(--chip-unclear-fg)]",
-    icon: <QuestionIcon />,
-  },
-  // Missing is a dashed outline with no colour fill
-  missing: {
-    label: "Missing",
-    className: "border-[1.5px] border-dashed border-mute/60 text-mute",
-    icon: <DashIcon />,
-  },
-  ruled_out: {
-    label: "Not applicable",
-    className: "border border-ink/25 bg-ink/5 text-ink",
-    icon: <BanIcon />,
-  },
-  new: {
-    label: "New",
-    className: "bg-[var(--chip-new-bg)] text-[var(--chip-new-fg)]",
-    icon: <PlusIcon />,
-  },
-  changed: {
-    label: "Changed",
-    className: "bg-[var(--chip-changed-bg)] text-[var(--chip-changed-fg)]",
-    icon: <ChangedIcon />,
-  },
-  conflict: {
-    label: "Conflict",
-    className: "bg-[var(--chip-conflict-bg)] text-[var(--chip-conflict-fg)]",
-    icon: <AlertIcon />,
-  },
-  removed: {
-    label: "Removed",
-    className: "border border-mute/40 text-mute line-through",
-    icon: <DashIcon />,
-  },
+/** A dot per status. The shape differs as well as the colour: solid, half, hollow, dash. */
+const config: Record<ChipStatus, { label: string; dot: string }> = {
+  confirmed: { label: "Confirmed", dot: "bg-[var(--dot-ok)]" },
+  unclear: { label: "Unclear", dot: "border-2 border-[var(--dot-warn)] bg-[linear-gradient(90deg,var(--dot-warn)_50%,transparent_50%)]" },
+  missing: { label: "Missing", dot: "border-2 border-dashed border-watermelon-text" },
+  ruled_out: { label: "Not applicable", dot: "!h-1 rounded-sm bg-[var(--dot-off)]" },
+  new: { label: "New", dot: "bg-[var(--dot-ok)]" },
+  changed: { label: "Changed", dot: "bg-[var(--dot-warn)]" },
+  conflict: { label: "Conflict", dot: "bg-watermelon" },
+  removed: { label: "Removed", dot: "!h-1 rounded-sm bg-[var(--dot-off)]" },
 };
+
+export function StatusDot({ status, className }: { status: ChipStatus; className?: string }) {
+  return <span aria-hidden className={cn("inline-block size-3.5 shrink-0 rounded-full", config[status].dot, className)} />;
+}
 
 export function Chip({
   status,
@@ -63,21 +32,29 @@ export function Chip({
   className,
 }: {
   status: ChipStatus;
-  /** Override the default text, e.g. "2 of 3" */
+  /** Extra words that carry more than the status, e.g. "Asked 8 Jan". Without it only the dot shows. */
   label?: string;
   className?: string;
 }) {
   const c = config[status];
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-[13px] leading-none font-semibold",
-        c.className,
-        className,
-      )}
-    >
-      <span className="[&>svg]:size-3.5">{c.icon}</span>
-      {label ?? c.label}
+    <span className={cn("inline-flex items-center gap-1.5 text-[13px] leading-none font-semibold", className)} title={label ?? c.label}>
+      <StatusDot status={status} />
+      {label ?? <span className="sr-only">{c.label}</span>}
     </span>
+  );
+}
+
+/** The key to the dots, shown once at the top of a page. */
+export function StatusGuide({ className }: { className?: string }) {
+  return (
+    <ul aria-label="What the dots mean" className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-mute", className)}>
+      {(["confirmed", "unclear", "missing", "ruled_out"] as const).map((s) => (
+        <li key={s} className="flex items-center gap-2">
+          <StatusDot status={s} />
+          {config[s].label}
+        </li>
+      ))}
+    </ul>
   );
 }

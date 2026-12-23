@@ -50,7 +50,7 @@ export function MessagesTab({ project, analysis }: { project: Project; analysis:
               .get(t)!
               .sort((a, b) => a.at.localeCompare(b.at))
               .map((e) => (
-                <li key={e.id} className={"rounded-btn border p-3 " + (e.kind === "draft" ? "border-ink/15 bg-lavender/25" : "border-ink/15 bg-white")}>
+                <li key={e.id} className={"rounded-btn border p-3 " + (e.kind === "draft" ? "border-ink/15 bg-lavender/15" : "border-ink/15 bg-white")}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="mono-label">
                       {e.kind === "draft" ? `You drafted · ${e.channel}` : `Reply · ${e.source}`} · {when(e.at)}

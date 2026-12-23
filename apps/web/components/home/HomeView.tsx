@@ -16,11 +16,14 @@ import { FolderCard, NewTile } from "./FolderCard";
 const STAGES: Stage[] = ["quote", "active", "delivered", "paid"];
 const STAGE_LABEL: Record<Stage, string> = { quote: "Quote", active: "Active", delivered: "Delivered", paid: "Paid" };
 
-function Stat({ label, value, money }: { label: string; value: number; money?: boolean }) {
+function Stat({ label, value, money, tone }: { label: string; value: number; money?: boolean; tone: string }) {
   return (
-    <div>
-      <p className="mono-label">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none font-bold tracking-tight">
+    <div className={cn("relative overflow-hidden rounded-panel p-6", tone)}>
+      {/* the same soft circles as the landing page's call-to-action */}
+      <span aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-black/10" style={{ animation: "land-bob 5s ease-in-out infinite" }} />
+      <span aria-hidden className="absolute right-16 -bottom-12 size-24 rounded-full bg-black/10" style={{ animation: "land-bob 6s ease-in-out 1s infinite" }} />
+      <p className="mono-label relative !text-[14px] !text-ink">{label}</p>
+      <p className="relative mt-3 font-display text-[clamp(44px,4.4vw,80px)] leading-none font-extrabold tracking-[-0.04em]">
         <CountUp key={value} to={value} from={0} duration={0.8} trigger="load" prefix={money ? "₹" : ""} separator="," />
       </p>
     </div>
@@ -43,7 +46,7 @@ function AddReminder({ date, projects, onDone }: { date: string; projects: { id:
   return (
     <form
       aria-label="Add a reminder"
-      className="flex flex-col gap-3 rounded-card border-2 border-ink/40 bg-white/80 p-5"
+      className="flex flex-col gap-3 panel-cream rounded-card border-2 border-ink/40 p-5"
       onSubmit={(e) => {
         e.preventDefault();
         addReminder(pid, { date, text: text.trim(), kind });
@@ -120,18 +123,22 @@ export function HomeView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Money strip" className="flex flex-wrap items-end justify-between gap-6 rounded-card border border-line bg-white/80 px-6 py-5">
-        <div className="flex flex-wrap gap-x-12 gap-y-4">
-          <Stat label="Waiting on replies" value={money.waitingOnReplies} money />
-          <Stat label="Due this week" value={money.dueThisWeek} money />
-          <Stat label="Open questions" value={openQs} />
-          {money.atRisk > 0 ? <Stat label="Overdue payments" value={money.atRisk} money /> : null}
-        </div>
-        <p className="text-[17px] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-3">
+        <h1 className="font-display text-[clamp(40px,4.6vw,88px)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+          What needs <span className="text-watermelon-text">you</span> today.
+        </h1>
+        <p className="text-[18px] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
+      </div>
+
+      <section aria-label="Money strip" className={cn("grid gap-4 sm:grid-cols-3", money.atRisk > 0 && "sm:grid-cols-2 lg:grid-cols-4")}>
+        <Stat tone="bg-watermelon" label="Waiting on replies" value={money.waitingOnReplies} money />
+        <Stat tone="bg-cantaloupe" label="Due this week" value={money.dueThisWeek} money />
+        <Stat tone="bg-lavender" label="Open questions" value={openQs} />
+        {money.atRisk > 0 ? <Stat tone="bg-ink text-on-dark" label="Overdue payments" value={money.atRisk} money /> : null}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5 lg:self-stretch">
           <div className="flex flex-wrap items-center gap-2">
             {(["all", ...STAGES] as const).map((s) => {
               const n = s === "all" ? rows.length : rows.filter((r) => r.project.stage === s).length;
@@ -141,7 +148,7 @@ export function HomeView() {
                   type="button"
                   aria-pressed={filter === s}
                   onClick={() => setFilter(s)}
-                  className={cn("min-h-11 rounded-full border px-5 text-[16px] font-semibold transition-colors", filter === s ? "border-ink bg-ink text-on-dark" : "border-ink/25 bg-card hover:border-ink")}
+                  className={cn("min-h-11 rounded-full border px-5 text-[16px] font-semibold transition-colors", filter === s ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink")}
                 >
                   {s === "all" ? "All" : STAGE_LABEL[s]} {n}
                 </button>
@@ -149,7 +156,7 @@ export function HomeView() {
             })}
             <span className="ml-auto text-[16px] text-mute">Needs attention first</span>
           </div>
-          <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-5", rows.length > 0 && "md:grid-cols-2 min-[1700px]:grid-cols-3")}>
+          <div className={cn("grid flex-1 auto-rows-fr grid-cols-[minmax(0,1fr)] gap-5", rows.length > 0 && "md:grid-cols-2 min-[1700px]:grid-cols-3")}>
             {shown.map((r) => <FolderCard key={r.project.id} row={r} />)}
             <NewTile empty={rows.length === 0} />
           </div>
@@ -158,7 +165,7 @@ export function HomeView() {
         <aside className="flex flex-col gap-5">
           <CalendarCard events={events} today={today} selected={day} onSelect={(d) => setDay((cur) => (cur === d ? null : d))} />
           {day ? <AddReminder date={day} projects={projects.map((p) => ({ id: p.id, name: p.name }))} onDone={() => setDay(null)} /> : null}
-          <section aria-label="Agenda" className="flex flex-col gap-4 rounded-card border border-line bg-white/80 p-5">
+          <section aria-label="Agenda" className="flex flex-col gap-4 panel-cream rounded-card border border-line p-5">
             {overdue.length + week.length === 0 ? (
               <p className="text-[16px] text-mute">Nothing due this week. Dates appear here when a deadline is confirmed or you mark a message as sent.</p>
             ) : (

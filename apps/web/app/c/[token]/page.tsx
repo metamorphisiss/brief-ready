@@ -19,7 +19,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
     const [title, body] = MESSAGE[found.status];
     return (
       <main className="grid min-h-dvh place-items-center bg-paper p-6">
-        <div className="max-w-md rounded-panel bg-lemon/60 p-8 text-center">
+        <div className="max-w-md rounded-panel bg-lemon p-8 text-center">
           <h1 className="font-display text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-3 text-[17px]">{body}</p>
         </div>

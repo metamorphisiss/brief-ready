@@ -6,10 +6,10 @@ export type Tone = "plain" | "lavender" | "lemon" | "cantaloupe" | "watermelon";
 /** Palette tints: each tone is the brand colour at ~40% over the paper, with a hairline ink border. */
 export const toneClasses: Record<Tone, string> = {
   plain: "bg-white/80 border-line",
-  lavender: "bg-lavender/45 border-ink/15",
-  lemon: "bg-lemon/55 border-ink/15",
-  cantaloupe: "bg-cantaloupe/40 border-ink/15",
-  watermelon: "bg-watermelon/25 border-ink/15",
+  lavender: "bg-card border-lavender/35",
+  lemon: "bg-card border-line",
+  cantaloupe: "bg-card border-cantaloupe/35",
+  watermelon: "bg-card border-watermelon/40",
 };
 
 /** Solid brand-colour pill used as a card's label. */
@@ -23,7 +23,7 @@ export const pillClasses: Record<Tone, string> = {
 
 /** Card: tinted with a palette colour (or plain white), hairline border, no shadow. */
 export function Card({ className, tone = "plain", ...props }: HTMLAttributes<HTMLDivElement> & { tone?: Tone }) {
-  return <div className={cn("rounded-card border p-5", toneClasses[tone], className)} {...props} />;
+  return <div className={cn("panel-cream rounded-card border p-5", toneClasses[tone], className)} {...props} />;
 }
 
 /** Dark panel (ink) with optional film grain, e.g. the Ask about panel. */

@@ -30,6 +30,8 @@
   --color-land-grey: var(--land-grey);
   --color-land-line: var(--land-line);
 
+  --color-white: var(--surface);
+
   --font-display: var(--font-bricolage), "Geist", sans-serif;
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -41,6 +43,7 @@
 }
 
 html {
+  color-scheme: dark;
   background: var(--paper);
   color: var(--ink);
 }

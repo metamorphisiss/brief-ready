@@ -34,7 +34,7 @@ Without Supabase keys the app still runs in **preview mode**: the signed-in page
    - `SUPABASE_SECRET_KEY`: the secret key (server only; Supabase rejects it in a browser)
 4. **SQL editor:** run `supabase/migrations/0001_profiles.sql`.
 5. **Authentication → URL configuration:** add `http://localhost:3000/auth/callback` to the redirect URLs.
-6. **Authentication → Providers:** enable Email, and Google if you want Google sign-in (needs a Google OAuth client).
+6. **Authentication → Providers:** enable Email.
 
 Free Supabase projects pause when idle; open the dashboard to wake one before a demo.
 

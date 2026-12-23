@@ -9,9 +9,9 @@ import { setProjectType, setStage, type Project, type Stage } from "@/lib/projec
 import { cn } from "@/lib/cn";
 
 const STAGES: { id: Stage; label: string; on: string }[] = [
-  { id: "quote", label: "Quote", on: "bg-lemon" },
+  { id: "quote", label: "Quote", on: "bg-cantaloupe" },
   { id: "active", label: "Active", on: "bg-lavender" },
-  { id: "delivered", label: "Delivered", on: "bg-cantaloupe" },
+  { id: "delivered", label: "Delivered", on: "bg-lavender" },
   { id: "paid", label: "Paid", on: "bg-ink text-on-dark" },
 ];
 
@@ -19,7 +19,7 @@ const STAGES: { id: Stage; label: string; on: string }[] = [
 export function ProjectHeader({ project, readiness, ms }: { project: Project; readiness: Readiness; ms: number }) {
   const at = STAGES.findIndex((s) => s.id === project.stage);
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-card border border-line bg-white/80 p-5 md:px-7">
+    <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 panel-cream rounded-card border border-line p-5 md:px-7">
       <div className="flex min-w-0 items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-btn bg-lavender text-ink">
           <FolderIcon width={30} height={30} />

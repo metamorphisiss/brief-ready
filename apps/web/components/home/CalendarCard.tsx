@@ -28,7 +28,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
   for (const e of events) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   return (
-    <section aria-label="Calendar" className="rounded-card border border-line bg-white/80 p-5">
+    <section aria-label="Calendar" className="panel-cream rounded-card border border-line p-5">
       <div className="flex items-center justify-between">
         <h2 className="mono-label">{view.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
         <div className="flex gap-1">
@@ -57,7 +57,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
               aria-pressed={selected === iso}
               aria-label={`${d} ${view.toLocaleDateString("en-IN", { month: "long" })}${ev.length ? ", " + ev.map((e) => e.label).join(", ") : ""}. Add a reminder`}
               title={ev.map((e) => e.label).join(", ") || "Add a reminder"}
-              className={cn("mx-auto flex size-10 flex-col items-center justify-center rounded-btn text-[16px] transition-colors hover:bg-ink/10", isToday && "bg-lavender/60 font-semibold", ev.length > 0 && !isToday && "bg-cantaloupe/25", selected === iso && "ring-2 ring-ink")}
+              className={cn("mx-auto flex size-10 flex-col items-center justify-center rounded-btn text-[16px] transition-colors hover:bg-ink/10", isToday && "bg-lavender font-semibold", ev.length > 0 && !isToday && "bg-white/50", selected === iso && "ring-2 ring-ink")}
             >
               {d}
               <span className="flex h-1.5 gap-0.5">

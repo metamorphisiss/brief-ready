@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card, MonoLabel } from "@/components/ui/Card";
+import { Section } from "@/components/ui/Section";
 import { useToast } from "@/components/ui/Toast";
 import { DEFAULT_EXPIRY_DAYS, MAX_SHARE_QUESTIONS, shareableQuestions, type Analysis } from "@/lib/engine";
 import { copyText } from "@/lib/clipboard";
@@ -48,8 +48,8 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
   }
 
   return (
-    <Card tone="lavender" className="flex flex-col gap-4">
-      <MonoLabel tone="lavender">Client link</MonoLabel>
+    <Section title="Client link" summary={share ? `${share.ingested.length} ${share.ingested.length === 1 ? "answer" : "answers"}` : "Let them answer"}>
+      <div className="flex flex-col gap-4">
       {share ? (
         <>
           <p className="text-[15px]">
@@ -101,6 +101,7 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
           {err ? <p role="alert" className="text-[14px] font-semibold text-watermelon-text">{err}</p> : null}
         </>
       )}
-    </Card>
+      </div>
+    </Section>
   );
 }

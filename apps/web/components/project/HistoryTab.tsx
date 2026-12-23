@@ -19,7 +19,7 @@ export const TAG_STYLE: Record<HistoryTag, { label: string; chip: string; card: 
 };
 
 const CATEGORY_TONE: Record<string, string> = {
-  style: "bg-lavender", time: "bg-cantaloupe", quantity: "bg-lemon", quality: "bg-watermelon/60", reference: "bg-white",
+  style: "bg-lavender", time: "bg-cantaloupe", quantity: "bg-lemon", quality: "bg-watermelon", reference: "bg-white",
 };
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");

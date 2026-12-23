@@ -16,6 +16,7 @@ import { AiChangedContext } from "./aiContext";
 import { BriefCard } from "./BriefCard";
 import { AskAbout } from "./AskAbout";
 import { AssetsTab } from "./AssetsTab";
+import { TodoTab } from "./TodoTab";
 import { HostingTab } from "./HostingTab";
 import { QuoteCard } from "./QuoteCard";
 import { boardSummary } from "@/lib/board";
@@ -24,9 +25,9 @@ import { OriginalCard } from "./OriginalCard";
 import { PasteBar } from "./PasteBar";
 import { ProjectHeader } from "./ProjectHeader";
 import { ComingUp } from "./ComingUp";
-import { ChevronDownIcon, FeaturesIcon, GlobeIcon, ImageIcon, MessageIcon, OverviewIcon, ClockIcon } from "@/components/ui/icons";
-import { MonoLabel } from "@/components/ui/Card";
-import { cn } from "@/lib/cn";
+import { CheckIcon, FeaturesIcon, GlobeIcon, ImageIcon, MessageIcon, OverviewIcon, ClockIcon } from "@/components/ui/icons";
+import { StatusGuide } from "@/components/ui/Chip";
+import { Section } from "@/components/ui/Section";
 import { LookCard, PointsList, SummaryCard } from "./ReviewCards";
 
 
@@ -83,6 +84,7 @@ function Loaded({ project }: { project: Project }) {
         onChange={setTab}
         items={[
           { id: "overview", label: "Overview", icon: <OverviewIcon width={18} height={18} /> },
+          { id: "todo", label: "To-do", icon: <CheckIcon width={18} height={18} /> },
           { id: "features", label: "Features", icon: <FeaturesIcon width={18} height={18} /> },
           { id: "messages", label: "Messages", icon: <MessageIcon width={18} height={18} /> },
           { id: "assets", label: "Assets", icon: <ImageIcon width={18} height={18} /> },
@@ -92,6 +94,7 @@ function Loaded({ project }: { project: Project }) {
       >
         <div className="flex flex-col gap-5">
         <ProjectHeader project={project} readiness={analysis.evaluation.readiness} ms={ms} />
+        {tab === "overview" || tab === "features" ? <StatusGuide className="px-1" /> : null}
         {tab === "overview" ? (
           <div className="grid items-start gap-5 lg:grid-cols-[65fr_35fr]">
             <div className="flex flex-col gap-6">
@@ -104,16 +107,9 @@ function Loaded({ project }: { project: Project }) {
               <PointsList title="Pages and features" nodes={[...pageNodes, ...featureNodes]} selectedId={selectedId} onSelect={select} who={who} onShowOriginal={() => setShowOriginal(true)} />
               <QuoteCard project={project} analysis={analysis} />
               <BriefCard project={project} analysis={analysis} />
-              <section aria-label="Original conversation" className="rounded-card border border-line bg-white/80">
-                <button type="button" aria-expanded={showOriginal} onClick={() => setShowOriginal((o) => !o)} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left">
-                  <span className="flex flex-col">
-                    <MonoLabel>Original conversation</MonoLabel>
-                    <span className="mt-1 text-[15px] text-mute">{showOriginal ? "Exact words, never changed." : "Folded away. Open it to see exactly what the client wrote."}</span>
-                  </span>
-                  <ChevronDownIcon width={20} height={20} className={cn("shrink-0 transition-transform", showOriginal && "rotate-180")} />
-                </button>
-                {showOriginal ? <div className="border-t border-line"><OriginalCard analysis={analysis} selected={selected} onSelect={select} /></div> : null}
-              </section>
+              <Section key={String(showOriginal)} title="Original conversation" summary="Their exact words" defaultOpen={showOriginal}>
+                <OriginalCard analysis={analysis} selected={selected} onSelect={select} />
+              </Section>
             </div>
             <div className="flex flex-col gap-6 lg:self-start">
               <AskAbout project={project} analysis={analysis} />
@@ -126,6 +122,8 @@ function Loaded({ project }: { project: Project }) {
         {tab === "features" ? (
           <PointsList title="Everything the tree checks" nodes={analysis.evaluation.nodes} selectedId={selectedId} onSelect={select} who={who} />
         ) : null}
+
+        {tab === "todo" ? <TodoTab project={project} analysis={analysis} /> : null}
 
         {tab === "messages" ? <MessagesTab project={project} analysis={analysis} /> : null}
 

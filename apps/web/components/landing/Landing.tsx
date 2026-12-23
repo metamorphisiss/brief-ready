@@ -11,6 +11,10 @@ import { cn } from "@/lib/cn";
 import { HeroArt } from "./HeroArt";
 import { MaskArt, NoAiArt, QuoteArt } from "./PrivacyArt";
 
+// every section heading on the page uses these two, so a size change applies to all of them
+const SECTION_LABEL = "mono-label !text-[clamp(18px,1.6vw,30px)] !text-land-orange";
+const SECTION_TITLE = "mt-4 font-display text-[clamp(34px,4.6vw,88px)] leading-[0.98] font-extrabold tracking-[-0.04em] text-land-cream";
+
 const btnPrimary = "inline-flex min-h-14 items-center justify-center rounded-btn bg-land-orange px-7 text-[18px] font-bold text-land-bg transition-[filter,transform] hover:brightness-110 active:scale-[0.98]";
 const btnGhost = "inline-flex min-h-14 items-center justify-center rounded-btn border border-land-line px-7 text-[18px] font-bold text-land-cream transition-colors hover:border-land-cream hover:bg-land-cream/10";
 
@@ -148,7 +152,7 @@ const VAGUE = "ASAP? ✦ modern? ✦ soon? ✦ a few pages? ✦ clean look? ✦ 
 
 function Marquee() {
   return (
-    <section aria-label="Vague words BriefReady turns into questions" className="border-y border-land-line py-5">
+    <section aria-label="Vague words BriefReady turns into questions" className="pb-10">
       <p className="page-x mono-label text-center !text-[clamp(16px,1.35vw,26px)] leading-snug !text-land-cream">Words that quietly cost you a quote. Each becomes a question, not an assumption.</p>
       {/* the component's drawing is taller than its wave, so trim the empty top and bottom */}
       <div className="overflow-hidden">
@@ -189,8 +193,8 @@ function Worked() {
   return (
     <section id="how" className="mx-auto grid w-full scroll-mt-24 items-center gap-12 page-x py-24 lg:grid-cols-[0.9fr_1.1fr]">
       <Reveal>
-        <p className="mono-label !text-land-orange">How a point gets its label</p>
-        <h2 className="mt-4 font-display text-[clamp(40px,5vw,68px)] leading-[0.95] font-extrabold tracking-[-0.04em] text-land-cream">
+        <p className={SECTION_LABEL}>How a point gets its label</p>
+        <h2 className={SECTION_TITLE}>
           Five questions. The first &ldquo;no&rdquo; decides.
         </h2>
         <p className="mt-6 max-w-lg text-xl leading-relaxed text-land-mute">
@@ -258,8 +262,8 @@ function Readiness() {
     <section className="mx-auto w-full page-x pb-24">
       <Reveal className="grid items-center gap-10 rounded-panel bg-land-card p-8 md:p-12 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <p className="mono-label !text-land-orange">Readiness</p>
-          <h2 className="mt-4 font-display text-[clamp(36px,4.4vw,60px)] leading-[0.98] font-extrabold tracking-[-0.04em] text-land-cream">Ready to quote when all 8 are settled.</h2>
+          <p className={SECTION_LABEL}>Readiness</p>
+          <h2 className={SECTION_TITLE}>Ready to quote when all 8 are settled.</h2>
           <p className="mt-5 max-w-md text-xl leading-relaxed text-land-mute">Counted by code, not by AI. A reply moves only the row it answers.</p>
         </div>
         <div>
@@ -301,10 +305,10 @@ const TRUST_ART = [MaskArt, QuoteArt, NoAiArt];
 
 function Privacy() {
   return (
-    <section id="privacy" className="mx-auto w-full scroll-mt-24 page-x pb-24">
+    <section id="privacy" className="mx-auto w-full scroll-mt-24 page-x">
       <Reveal>
-        <p className="mono-label !text-land-orange">Privacy</p>
-        <h2 className="mt-4 max-w-3xl font-display text-[clamp(36px,4.4vw,60px)] leading-[0.98] font-extrabold tracking-[-0.04em] text-land-cream">Rules decide. AI assists. You approve.</h2>
+        <p className={SECTION_LABEL}>Privacy</p>
+        <h2 className={cn(SECTION_TITLE, "md:whitespace-nowrap")}>Rules decide. AI assists. You approve.</h2>
       </Reveal>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {TRUST.map((x, i) => {
@@ -322,7 +326,7 @@ function Privacy() {
         })}
       </div>
       <Reveal delay={0.2}>
-        <p className="mt-8 max-w-3xl text-[17px] leading-relaxed text-land-mute">
+        <p className="mt-8 text-[clamp(18px,1.5vw,24px)] leading-relaxed text-land-mute min-[1750px]:text-[0.95vw] min-[1750px]:whitespace-nowrap">
           Your projects are saved in this browser. Sharing a link is the one thing that stores anything on a server: the questions and the answers, for 14 days. Nothing is ever sent to a client without you pressing the button.
         </p>
       </Reveal>
@@ -351,28 +355,29 @@ export function Landing() {
   return (
     <ClickSpark sparkColor={["#ff5c2e", "#8fe3b7", "#f3c94b"]} sparkCount={9} sparkSize={12} sparkRadius={26} duration={650}>
       <main className="on-dark relative min-h-dvh overflow-x-clip bg-land-bg text-land-cream">
-        <header className="sticky top-0 z-30 border-b border-land-line/0 bg-land-bg/85 backdrop-blur-md">
-          <div className="mx-auto flex w-full items-center justify-between gap-4 page-x py-5">
+        {/* a floating pill: detached from the top, the page scrolls underneath it */}
+        <header className="page-x pointer-events-none sticky top-4 z-30 pt-4">
+          <div className="pointer-events-auto flex items-center justify-between gap-4 rounded-full border border-land-line bg-land-card/75 py-2.5 pr-2.5 pl-7 shadow-[0_14px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl">
             <Link href="/" className="font-display text-[28px] leading-none font-bold tracking-[-0.045em] text-land-cream">
               Brief<span className="text-land-orange">Ready</span>
             </Link>
-            <nav aria-label="Page" className="hidden items-center gap-10 text-[16px] font-semibold text-land-mute md:flex">
-              <a href="#features" className="transition-colors hover:text-land-cream">Features</a>
-              <a href="#how" className="transition-colors hover:text-land-cream">How it works</a>
-              <a href="#privacy" className="transition-colors hover:text-land-cream">Privacy</a>
+            <nav aria-label="Page" className="hidden items-center gap-2 text-[16px] font-semibold text-land-mute md:flex">
+              <a href="#features" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">Features</a>
+              <a href="#privacy" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">Privacy</a>
+              <a href="#how" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">How it works</a>
             </nav>
             <div className="flex items-center gap-3 text-[16px] font-bold sm:gap-5">
               <Link href="/login" className="whitespace-nowrap text-land-cream hover:underline">Log in</Link>
-              <Link href="/signup" className="whitespace-nowrap rounded-btn bg-land-orange px-4 py-3 text-land-bg transition-[filter] hover:brightness-110 sm:px-5">Get started</Link>
+              <Link href="/signup" className="whitespace-nowrap rounded-full bg-land-orange px-4 py-3 text-land-bg transition-[filter] hover:brightness-110 sm:px-6">Get started</Link>
             </div>
           </div>
         </header>
         <Hero />
         <Steps />
         <Marquee />
+        <Privacy />
         <Worked />
         <Readiness />
-        <Privacy />
         <FinalCta />
         <footer className="mx-auto flex w-full flex-wrap items-center justify-between gap-4 border-t border-land-line page-x py-8 text-[15px] text-land-mute">
           <span className="font-display text-[22px] font-bold tracking-[-0.04em] text-land-cream">Brief<span className="text-land-orange">Ready</span></span>

@@ -63,17 +63,6 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   return { message: "Check your email to confirm your account, then log in." };
 }
 
-export async function signInWithGoogle() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/login?error=config");
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${await origin()}/auth/callback` },
-  });
-  if (error || !data.url) redirect("/login?error=auth");
-  redirect(data.url);
-}
-
 export async function signOut() {
   const supabase = await createClient();
   if (supabase) await supabase.auth.signOut();

@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card, MonoLabel } from "@/components/ui/Card";
+import { Section } from "@/components/ui/Section";
 import { CopyIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { briefToMarkdown, briefToText, builderPrompt, buildBrief, checklistText, TBC, type Analysis, type BriefSection } from "@/lib/engine";
 import { copyText } from "@/lib/clipboard";
-import { cn } from "@/lib/cn";
 import { setOverride, type Project } from "@/lib/projects";
 import { TYPE_LABEL } from "@/lib/labels";
 
@@ -17,7 +16,6 @@ function sectionAsText(s: BriefSection): string {
 
 export function BriefCard({ project, analysis }: { project: Project; analysis: Analysis }) {
   const { toast } = useToast();
-  const [view, setView] = useState<"brief" | "checklist">("brief");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
@@ -45,24 +43,8 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
   );
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <MonoLabel tone="lavender">Brief</MonoLabel>
-          <span role="tablist" aria-label="Brief view" className="inline-flex overflow-hidden rounded-btn border border-ink/25">
-            {(["brief", "checklist"] as const).map((v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={cn("min-h-9 px-3 text-[14px] font-semibold capitalize", view === v ? "bg-ink text-on-dark" : "hover:bg-ink/5")}
-              >
-                {v}
-              </button>
-            ))}
-          </span>
-        </div>
+    <Section title="Brief" summary="Read, edit, copy">
+      <div className="mb-4">
         <div className="flex flex-wrap gap-2">
           {copyBtn("text", "Copy brief", briefToText(brief))}
           {copyBtn("md", "Copy Markdown", briefToMarkdown(brief))}
@@ -71,19 +53,6 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
         </div>
       </div>
 
-      {view === "checklist" ? (
-        <ul className="flex flex-col gap-1.5">
-          {checklistText(analysis).split("\n").filter(Boolean).map((line) => {
-            const done = line.startsWith("[x]");
-            return (
-              <li key={line} className="flex items-start gap-3 text-[16px]">
-                <span aria-hidden className={cn("mt-1 grid size-5 shrink-0 place-items-center rounded-sm border text-[12px]", done ? "border-ink bg-lavender" : "border-dashed border-mute/60")}>{done ? "✓" : ""}</span>
-                <span className={done ? "" : "text-mute"}>{line.slice(4)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
         <div className="flex flex-col gap-5">
           {brief.sections.map((s) => (
             <section key={s.id} aria-labelledby={`brief-${s.id}`}>
@@ -135,7 +104,6 @@ export function BriefCard({ project, analysis }: { project: Project; analysis: A
             </section>
           ))}
         </div>
-      )}
-    </Card>
+    </Section>
   );
 }

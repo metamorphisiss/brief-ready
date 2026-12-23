@@ -88,7 +88,7 @@ export function OriginalCard({
         <span className="mono-label">exact words, never changed</span>
       </div>
       {selected ? (
-        <p className="border-b border-line bg-lemon/50 px-5 py-2 text-[15px]" aria-live="polite">
+        <p className="border-b border-line bg-white/50 px-5 py-2 text-[15px]" aria-live="polite">
           Showing the words behind: <b>{selected.label}</b>
           {selected.evidences.length === 0 ? " (nothing in the text yet)" : ""}
         </p>
@@ -108,7 +108,7 @@ export function OriginalCard({
                   s.dropped && "text-mute/60",
                   s.vague && "underline decoration-dotted decoration-ink/50 underline-offset-4",
                   s.nodes.length > 0 && !strong && "cursor-pointer border-b border-ink/25 hover:bg-lavender/20",
-                  strong?.state === "confirmed" && "rounded-sm bg-lavender/70 px-0.5",
+                  strong?.state === "confirmed" && "rounded-sm bg-lavender px-0.5",
                   strong?.state === "unclear" && "rounded-sm bg-lemon px-0.5",
                   strong?.state === "ruled_out" && "rounded-sm border-b-2 border-dashed border-ink px-0.5",
                 );
@@ -133,7 +133,7 @@ export function OriginalCard({
         ))}
       </div>
       <p className="border-t border-line px-5 py-3 text-[14px] text-mute">
-        <span className="rounded-sm bg-lavender/70 px-1">Confirmed</span>{" "}
+        <span className="rounded-sm bg-lavender px-1">Confirmed</span>{" "}
         <span className="rounded-sm bg-lemon px-1">Unclear</span>{" "}
         <span className="border-b-2 border-dashed border-ink px-1">Not applicable</span>{" "}
         <span className="underline decoration-dotted underline-offset-4">vague word</span>{" "}

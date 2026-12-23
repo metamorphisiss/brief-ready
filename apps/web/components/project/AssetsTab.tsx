@@ -168,7 +168,7 @@ export function AssetsTab({ project, analysis }: { project: Project; analysis: A
 
       <section
         aria-label="Still needed from the client"
-        className={cn("flex flex-wrap items-center justify-between gap-4 rounded-card border-2 bg-white/80 p-5", needed.length ? "border-lavender-text" : "border-line")}
+        className={cn("flex flex-wrap items-center justify-between gap-4 panel-cream rounded-card border-2 p-5", needed.length ? "border-lavender-text" : "border-line")}
       >
         <div>
           <MonoLabel>Still needed from the client</MonoLabel>

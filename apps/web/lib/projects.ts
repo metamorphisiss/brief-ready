@@ -95,7 +95,16 @@ export interface BoardItem {
   comment?: string;
 }
 
+export type TodoPhase = "planning" | "building" | "revision" | "deployment";
+export interface TodoState {
+  /** Ticks on the tasks the app lists, by task id. */
+  ticks: Record<string, boolean>;
+  /** Tasks the user added. */
+  own: { id: string; phase: TodoPhase; text: string; done: boolean }[];
+}
+
 export interface Project {
+  todo?: TodoState;
   id: string;
   name: string;
   clientName: string;
@@ -361,4 +370,25 @@ export function exportAll(): string {
 
 export function deleteEverything() {
   write([]);
+}
+
+const todoOf = (p: Project): TodoState => ({ ticks: p.todo?.ticks ?? {}, own: p.todo?.own ?? [] });
+
+export function tickTodo(id: string, taskId: string, done: boolean, own: boolean) {
+  update(id, (p) => {
+    const t = todoOf(p);
+    return { ...p, todo: own ? { ...t, own: t.own.map((x) => (x.id === taskId ? { ...x, done } : x)) } : { ...t, ticks: { ...t.ticks, [taskId]: done } } };
+  });
+}
+export function addTodo(id: string, phase: TodoPhase, text: string) {
+  update(id, (p) => {
+    const t = todoOf(p);
+    return { ...p, todo: { ...t, own: [...t.own, { id: newId(), phase, text, done: false }] } };
+  });
+}
+export function removeTodo(id: string, taskId: string) {
+  update(id, (p) => {
+    const t = todoOf(p);
+    return { ...p, todo: { ...t, own: t.own.filter((x) => x.id !== taskId) } };
+  });
 }

@@ -27,7 +27,7 @@ export function TopNav() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "inline-flex min-h-11 items-center gap-2 rounded-full border px-5 text-[16px] font-semibold transition-colors",
-              active ? "border-ink bg-ink text-on-dark" : "border-ink/25 bg-card hover:border-ink hover:bg-white",
+              active ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink hover:bg-white",
             )}
           >
             <Icon width={20} height={20} />

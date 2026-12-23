@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { useProjects } from "@/lib/projects";
 import { analyseProject } from "@/lib/useAnalysis";
 
-const TONE: Record<string, string> = { style: "bg-lavender", time: "bg-cantaloupe", quantity: "bg-lemon", quality: "bg-watermelon/60", reference: "bg-white" };
+const TONE: Record<string, string> = { style: "bg-lavender", time: "bg-cantaloupe", quantity: "bg-lemon", quality: "bg-watermelon", reference: "bg-white" };
 
 /** Which vague words cost you the most questions, across every project in this browser. */
 export function InsightsCard() {

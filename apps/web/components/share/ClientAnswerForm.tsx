@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MAX_ANSWER_CHARS } from "@/lib/engine";
 
-const TONES = ["bg-cantaloupe/40", "bg-lavender/45", "bg-lemon/55"];
+const TONES = ["bg-white/50", "bg-lavender/15", "bg-white/50"];
 
 export function ClientAnswerForm({ token, questions }: { token: string; questions: { id: string; label: string; text: string }[] }) {
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -38,7 +38,7 @@ export function ClientAnswerForm({ token, questions }: { token: string; question
 
   if (state === "done") {
     return (
-      <div className="mt-8 rounded-panel bg-lavender/50 p-8 text-center">
+      <div className="mt-8 rounded-panel bg-lavender/15 p-8 text-center">
         <h2 className="font-display text-3xl font-bold tracking-tight">Thank you</h2>
         <p className="mt-2 text-[17px]">Your answers were sent. You can close this page.</p>
       </div>

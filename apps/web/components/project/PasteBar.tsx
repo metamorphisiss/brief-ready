@@ -98,7 +98,7 @@ export function PasteBar({
   return (
     <div className="sticky bottom-20 z-20 md:bottom-4" onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <BorderGlow
-        backgroundColor="#FBF8EE"
+        backgroundColor="#143A36"
         glowColor="254 100% 83%"
         colors={["#8FE3B7", "#FF5C2E", "#F3C94B"]}
         borderRadius={22}

@@ -14,10 +14,10 @@ import type { Stage } from "@/lib/projects";
 const Folder = dynamic(() => import("@/components/reactbits/Folder"), { ssr: false });
 
 export const STAGE: Record<Stage, { label: string; chip: string; card: string; folder: string }> = {
-  quote: { label: "Quote", chip: "bg-lemon text-ink", card: "bg-lemon/30", folder: "#F3C94B" },
-  active: { label: "Active", chip: "bg-lavender text-ink", card: "bg-lavender/35", folder: "#8FE3B7" },
-  delivered: { label: "Delivered", chip: "bg-cantaloupe text-ink", card: "bg-cantaloupe/30", folder: "#FFA98B" },
-  paid: { label: "Paid", chip: "border border-ink/30 bg-white text-ink", card: "bg-white/70", folder: "#D9D2BD" },
+    quote: { label: "Quote", chip: "bg-cantaloupe text-ink", card: "bg-card", folder: "#FF5C2E" },
+    active: { label: "Active", chip: "bg-lavender text-ink", card: "bg-card", folder: "#8FE3B7" },
+    delivered: { label: "Delivered", chip: "bg-ink text-on-dark", card: "bg-card", folder: "#EEE8D6" },
+    paid: { label: "Paid", chip: "border border-ink/30 text-ink", card: "bg-card", folder: "#8AA39A" },
 };
 
 const dateLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -60,30 +60,12 @@ export function FolderCard({ row }: { row: ProjectRow }) {
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
       className={cn(
-        "group relative flex min-h-[176px] flex-col gap-3 rounded-card border border-ink/15 p-5 pt-6 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/50",
+        "panel-cream group relative flex min-h-[176px] flex-col gap-3 rounded-card border border-ink/15 p-5 pt-6 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/50",
         stage.card,
       )}
     >
       <div className="flex items-start gap-4">
-        <div className="relative -mt-1 h-[84px] w-[96px] shrink-0">
-          <div className="pointer-events-none absolute -top-3 -left-1">
-            <Folder
-              items={papers.length ? papers : [{ title: "All set" }]}
-              color={stage.folder}
-              paperColor="#FBF8EE"
-              theme="light"
-              size={0.46}
-              open={hover}
-              openOn="hover"
-              zoomOnClick={false}
-              draggable={false}
-              peek={false}
-              intro={false}
-              closeOnOutsideClick={false}
-            />
-          </div>
-        </div>
-        <div className="min-w-0 flex-1">
+        <div className="relative z-10 min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate font-display text-[22px] leading-tight font-bold tracking-tight">{p.name}</h3>
             <span className={cn("shrink-0 rounded-full px-3 py-1 text-[14px] font-semibold", row.overdue ? "bg-watermelon text-ink" : stage.chip)}>
@@ -93,12 +75,33 @@ export function FolderCard({ row }: { row: ProjectRow }) {
           <p className="truncate text-[16px] text-mute">{p.clientName || "No client name"} · {TYPE_LABEL[p.projectType]}</p>
         </div>
       </div>
-      <Segments settled={r.settled} total={r.total} />
+      {/* the folder is the centrepiece: hover it to fan out what is still open */}
+      <div className="grid min-h-[190px] flex-1 place-items-center">
+        <div className="pointer-events-none relative">
+            <Folder
+              items={papers.length ? papers : [{ title: "All set" }]}
+              color={stage.folder}
+              paperColor="#FBF8EE"
+              theme="light"
+              size={0.9}
+              open={hover}
+              openOn="hover"
+              zoomOnClick={false}
+              draggable={false}
+              peek={false}
+              intro={false}
+              closeOnOutsideClick={false}
+            />
+        </div>
+      </div>
+      <div className="mt-auto pt-2">
+        <Segments settled={r.settled} total={r.total} />
+      </div>
       <p className="text-[16px]">
         {r.settled} of {r.total} settled
         {openQuestions ? <> · <b className="font-semibold text-ink">{openQuestions} open {openQuestions === 1 ? "question" : "questions"}</b></> : null}
       </p>
-      <p className="mt-auto flex items-center gap-2 text-[15px] text-mute">
+      <p className="flex items-center gap-2 text-[15px] text-mute">
         {next ? (
           <>
             {next.overdue ? <ClockIcon width={18} height={18} /> : <CalendarIcon width={18} height={18} />}
@@ -119,11 +122,11 @@ export function NewTile({ empty = false }: { empty?: boolean }) {
   return (
     <Link
       href="/new"
-      className={cn("grid place-items-center rounded-card border-[1.5px] border-dashed border-ink/30 bg-white/40 p-5 text-center text-[18px] font-semibold text-mute transition-colors hover:border-ink hover:bg-white hover:text-ink", empty ? "min-h-[max(320px,calc(100svh-320px))]" : "min-h-[176px]")}
+      className={cn("grid place-items-center rounded-card border-2 border-dashed border-watermelon/60 bg-card/50 p-5 text-center text-[18px] font-semibold text-mute transition-colors hover:border-watermelon hover:bg-card hover:text-ink", empty ? "min-h-[max(320px,calc(100svh-320px))]" : "min-h-[176px]")}
     >
       <span>
       <span className="flex items-center justify-center gap-2">
-        <PlusIcon width={22} height={22} />
+        <span className="grid size-12 place-items-center rounded-full bg-watermelon"><PlusIcon width={24} height={24} /></span>
         New quote or project
       </span>
       {empty ? <span className="mt-3 block max-w-md text-[16px] font-normal">Paste what a client sent, or try the bakery demo, to see your first project folder here.</span> : null}

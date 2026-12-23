@@ -76,7 +76,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
       {open ? (
         <div className="flex flex-col gap-5">
           {q.risk.level !== "low" ? (
-            <p className="rounded-btn bg-lemon/50 p-3 text-[15px]">
+            <p className="rounded-btn bg-white/50 p-3 text-[15px]">
               <b>{q.risk.settled} of {q.risk.total} settled.</b> Still open: {q.risk.blockers.join(", ")}. Anything the client has not confirmed is left out of the price below, not guessed.
             </p>
           ) : null}
@@ -141,7 +141,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
                 {plan.map((m) => {
                   const st = milestoneState(m, today());
                   return (
-                    <li key={m.id} className={cn("grid items-end gap-3 rounded-btn border p-3 sm:grid-cols-[1.2fr_80px_110px_150px_130px_auto]", st === "overdue" ? "border-watermelon bg-watermelon/15" : "border-line bg-white/60")}>
+                    <li key={m.id} className={cn("grid items-end gap-3 rounded-btn border p-3 sm:grid-cols-[1.2fr_80px_110px_150px_130px_auto]", st === "overdue" ? "border-watermelon bg-white/50" : "border-line bg-white/60")}>
                       <label className="flex flex-col gap-1 text-[14px] text-mute">Row<input value={m.label} onChange={(e) => patchRow(m.id, { label: e.target.value })} className={cn(field, "text-ink")} /></label>
                       <label className="flex flex-col gap-1 text-[14px] text-mute">%<input type="number" min={0} max={100} value={m.pct} onChange={(e) => patchRow(m.id, { pct: num(e.target.value) })} className={cn(field, "text-ink")} /></label>
                       <p className="pb-2.5 text-[18px] font-semibold">{inr(m.amount)}</p>
@@ -173,7 +173,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
                   {t.overdue ? <> · <b className="text-watermelon-text">Overdue {inr(t.overdue)}</b></> : null}
                 </p>
               </div>
-              {!t.balanced ? <p className="rounded-btn bg-lemon/60 p-3 text-[15px]">The percentages should add up to 100. The last row takes whatever is left, so the amounts always match the total.</p> : null}
+              {!t.balanced ? <p className="rounded-btn bg-lemon p-3 text-[15px]">The percentages should add up to 100. The last row takes whatever is left, so the amounts always match the total.</p> : null}
             </div>
           ) : null}
         </div>

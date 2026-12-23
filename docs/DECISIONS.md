@@ -71,3 +71,7 @@
 ## Palette, final (supersedes the lavender palette above)
 
 The user chose the deep teal, cream and orange scheme of the landing page for the **whole app**. All colours live in `styles/tokens.css`. The token names from the first palette were kept so components did not change: `lavender` is now mint (Confirmed, New), `lemon` is yellow (Unclear), `cantaloupe` is salmon (Changed), `watermelon` is orange (primary actions, Conflict). Text on light surfaces uses deep teal. `docs/BUILD_PROMPT.md` section 5.1 still describes the older palette and is out of date on colours.
+
+## The app is dark too (supersedes the light app screens)
+
+The whole app uses the landing page's scheme: deep teal ground, cream text, bright blocks only on tiles, chips, folders and buttons. Cards are a plain raised teal; pale yellow, salmon or orange washes are not used because they turn muddy on teal. Colours and the rule that text on a bright block is deep teal live in `styles/tokens.css`.
