@@ -45,6 +45,11 @@ export function Chip({
   );
 }
 
+/** Marks the ready-made projects in the shared demo account. */
+export function DemoTag({ className }: { className?: string }) {
+  return <span className={cn("shrink-0 rounded-full border border-ink bg-lemon px-3 py-1 text-[0.875rem] font-semibold text-ink", className)}>Demo</span>;
+}
+
 /** The key to the dots, shown once at the top of a page. */
 export function StatusGuide({ className }: { className?: string }) {
   return (

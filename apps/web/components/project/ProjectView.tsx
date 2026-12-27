@@ -87,7 +87,7 @@ export function ProjectView({ id }: { id: string }) {
 }
 
 function Loaded({ project }: { project: Project }) {
-  const { analysis, rules, ai, ms } = useAnalysis(project);
+  const { analysis, rules, ai } = useAnalysis(project);
   const prefs = usePrefs();
   const changed = useMemo(() => new Set(ai.changed), [ai.changed]);
   const { toast } = useToast();
@@ -172,12 +172,12 @@ function Loaded({ project }: { project: Project }) {
         ]}
       >
         <div className="flex flex-col gap-5">
-        <ProjectHeader project={project} readiness={analysis.evaluation.readiness} ms={ms} />
+        <ProjectHeader project={project} readiness={analysis.evaluation.readiness} aiChecked={ai.status === "fresh"} />
         {tab === "overview" ? (
           <div className="flex flex-col gap-5">
             <DoThisNext action={nextAction} onAct={runNextAction} />
 
-            <div className="grid items-start gap-5 lg:grid-cols-[56fr_44fr]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[56fr_44fr]">
               <div className="flex flex-col gap-5">
                 <div className="grid items-start gap-4 sm:grid-cols-3">
                   <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
@@ -191,8 +191,11 @@ function Loaded({ project }: { project: Project }) {
                   <OriginalCard analysis={analysis} selected={selected} onSelect={select} />
                 </Section>
               </div>
-              <div className="flex flex-col gap-5 lg:self-start">
-                <QuoteCard project={project} analysis={analysis} defaultOpen />
+              {/* one column on small screens: the quote moves up to sit right under "Do this next" */}
+              <div className="contents lg:flex lg:flex-col lg:gap-5">
+                <div className="order-first min-w-0 lg:order-none">
+                  <QuoteCard project={project} analysis={analysis} defaultOpen />
+                </div>
                 <ShareCard project={project} analysis={analysis} />
                 <ComingUp project={project} analysis={analysis} />
                 <LookCard analysis={analysis} selectedId={selectedId} onSelect={select} boardNote={boardSummary(project.board)} />

@@ -14,7 +14,7 @@ import type { AiState } from "@/lib/useAnalysis";
 
 export const aiDestination = (p: AiPrefs) =>
   p.mode === "hosted"
-    ? "the free AI chain configured on our server" +
+    ? "the free AI services our server uses" +
       (p.allowTraining
         ? " (may include providers that train on prompts, if enabled on the server)"
         : " (excluding providers that train on prompts)")
@@ -55,19 +55,19 @@ export function AiBar({ project, rules, ai, unsure }: { project: Project; rules:
     }
     if (r.status === "blocked") setNote({ tone: "warn", text: "Blocked: a name or number was still visible after masking, so nothing was sent." });
     else if (r.status === "nothing_to_check") setNote({ tone: "ok", text: "Nothing left for the AI to check." });
-    else if (out.hostedReason === "user_cap") setNote({ tone: "warn", text: "You have used today's free AI checks. The rules result stands. Add your own key in Settings to keep going." });
+    else if (out.hostedReason === "user_cap") setNote({ tone: "warn", text: "You have used today's free AI checks. Your brief stays as it is. Add your own key in Settings to keep going." });
     else if (out.hostedReason === "no_links" || r.reason === "no_links")
-      setNote({ tone: "warn", text: prefs.mode === "hosted" ? "No free AI provider is set up on this server yet, so the rules result stands." : "The AI could not be reached. Check your key and model in Settings. The rules result stands." });
-    else setNote({ tone: "warn", text: "AI is unavailable right now. The rules result stands." });
+      setNote({ tone: "warn", text: prefs.mode === "hosted" ? "No free AI provider is set up on this server yet, so your brief stays as it is." : "The AI could not be reached. Check your key and model in Settings. Your brief stays as it is." });
+    else setNote({ tone: "warn", text: "AI is unavailable right now. Your brief stays as it is." });
   }
 
   let line: string;
-  if (prefs.mode === "off") line = "AI is off. What you see is read by rules only, which never guess.";
+  if (prefs.mode === "off") line = "AI is off. Your brief is read without AI, and nothing is guessed.";
   else if (busy) line = "Checking with AI…";
   else if (ai.status === "fresh" && ai.provider)
     line = `Checked by ${ai.provider.label}${ai.provider.model !== "fixture" ? ` · ${ai.provider.model}` : ""} · ${ai.changed.length} ${ai.changed.length === 1 ? "point" : "points"} updated`;
   else if (ai.status === "stale") line = "Your paste changed since the last AI check, so that result is not applied.";
-  else if (ai.open > 0) line = `Rules left ${ai.open} ${ai.open === 1 ? "point" : "points"} open. AI can look for evidence in the client's words.`;
+  else if (ai.open > 0) line = `${ai.open} ${ai.open === 1 ? "detail is" : "details are"} still unclear or missing. AI can look for ${ai.open === 1 ? "it" : "them"} in the client's words.`;
   else line = "Nothing left for AI to check.";
 
   return (
@@ -77,7 +77,7 @@ export function AiBar({ project, rules, ai, unsure }: { project: Project; rules:
           {busy ? <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-watermelon" aria-hidden /> : null}
           {line}{" "}
           <Link href="/settings" className="font-semibold underline underline-offset-4">
-            {prefs.mode === "hosted" ? "Free chain" : prefs.mode === "own" ? "My own key" : prefs.mode === "local" ? "Local model" : "Off"} · change
+            {prefs.mode === "hosted" ? "Free AI" : prefs.mode === "own" ? "My own key" : prefs.mode === "local" ? "Local model" : "Off"} · change
           </Link>
         </p>
         {unsure.length > 0 && !busy ? (

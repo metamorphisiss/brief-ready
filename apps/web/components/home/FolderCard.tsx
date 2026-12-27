@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PlusIcon } from "@/components/ui/icons";
 import { CalendarIcon, ClockIcon } from "@/components/ui/icons";
+import { DemoTag } from "@/components/ui/Chip";
 import { cn } from "@/lib/cn";
 import { TYPE_LABEL } from "@/lib/labels";
 import type { ProjectRow } from "@/lib/agenda";
@@ -68,6 +69,7 @@ export function FolderCard({ row }: { row: ProjectRow }) {
         <div className="relative z-10 min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate font-display text-[1.375rem] leading-tight font-bold tracking-tight">{p.name}</h3>
+            {p.sampleDay ? <DemoTag className="ml-auto" /> : null}
             <span className={cn("shrink-0 rounded-full px-3 py-1 text-[0.875rem] font-semibold", row.overdue ? "bg-watermelon text-ink" : stage.chip)}>
               {row.overdue ? "Overdue" : stage.label}
             </span>

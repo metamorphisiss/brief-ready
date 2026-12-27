@@ -7,12 +7,12 @@ import { DEFAULT_QUOTE_SETTINGS, type QuoteSettings } from "@/lib/engine";
 import { isUpiId } from "@/lib/paymentReminder";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 
-const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number; max?: number }[] = [
+const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number; max?: number; /** Saved as a share (0.25), shown as a percentage (25). */ percent?: boolean }[] = [
   { key: "pageRate", label: "Price per page (₹)", hint: "Each page the client named." },
   { key: "hourlyRate", label: "Hourly rate (₹)", hint: "Times the hours for each confirmed feature." },
   { key: "revisionFee", label: "Extra revision round (₹)", hint: "For each round beyond the included ones." },
   { key: "includedRevisions", label: "Revision rounds included", hint: "Free rounds in every quote." },
-  { key: "rushFactor", label: "Rush fee (0.25 = 25%)", hint: "Added when the deadline is close.", step: 0.05 },
+  { key: "rushFactor", label: "Rush fee (%)", hint: "Added when the deadline is close.", step: 5, percent: true },
   { key: "rushThresholdDays", label: "Rush if fewer than (days)", hint: "Days from today to the deadline." },
   { key: "taxPct", label: "Tax (%)", hint: "Added on top. Leave at 0 if you do not charge it." },
   { key: "depositPct", label: "Deposit (%)", hint: "Paid up front. The rest is due on delivery.", max: 100 },
@@ -35,11 +35,11 @@ export function QuoteSettingsCard() {
               min={0}
               max={f.max}
               step={f.step ?? 1}
-              value={quote[f.key]}
+              value={f.percent ? Number((quote[f.key] * 100).toFixed(2)) : quote[f.key]}
               onChange={(e) => {
                 const raw = Math.max(0, Number(e.target.value) || 0);
                 const val = f.max !== undefined ? Math.min(f.max, raw) : raw;
-                setPrefs({ quote: { ...quote, [f.key]: val } });
+                setPrefs({ quote: { ...quote, [f.key]: f.percent ? val / 100 : val } });
               }}
               className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem] font-normal"
             />

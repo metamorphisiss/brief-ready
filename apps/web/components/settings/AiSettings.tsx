@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/cn";
 
 const MODES: { id: AiMode; title: string; body: string }[] = [
-  { id: "hosted", title: "Free chain", body: "Our server tries free models in order and falls back if one is busy. Nothing is paid, and a few checks a day per person." },
+  { id: "hosted", title: "Free AI", body: "Uses free AI services through our server, and tries another if one is busy. You pay nothing and get a few checks a day." },
   { id: "own", title: "My own key", body: "Use your own account with Groq, OpenRouter, Gemini or Claude. The key stays in this browser and is sent only to that provider." },
   { id: "local", title: "Local model", body: "Run a model on your own computer, for example with Ollama. Nothing leaves your device." },
   { id: "off", title: "Off", body: "Rules only. Every label is still decided by code, and the app works the same, with fewer points found." },

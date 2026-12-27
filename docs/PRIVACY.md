@@ -17,8 +17,8 @@ Never sent to an AI provider: your prices, your room to negotiate, your name, th
 
 | Mode | Receiver | Notes |
 |---|---|---|
-| Free chain (default) | Groq, then OpenRouter (a `:free` model only, and only hosts that do not keep or train on prompts), then Cloudflare Workers AI | Via our server. Our server logs only counts, latency, provider and error codes, never text. |
-| Free chain, opt-in | Google Gemini | **Off by default.** Google says free-tier content may be used to improve its products. Needs both the server setting and your checkbox. |
+| Free AI (default) | Groq, then OpenRouter (a `:free` model only, and only hosts that do not keep or train on prompts), then Cloudflare Workers AI | Via our server. Our server logs only counts, latency, provider and error codes, never text. |
+| Free AI, opt-in | Google Gemini | **Off by default.** Google says free-tier content may be used to improve its products. Needs both the server setting and your checkbox. |
 | My own key | The provider you choose | Called from your browser. The key is kept in this browser's local storage and never sent to our server. |
 | Local model | A model on your computer (for example Ollama) | Nothing leaves your device. |
 | Off | Nobody | Rules only. |

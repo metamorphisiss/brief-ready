@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DemoTag } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { ChevronRightIcon, FolderIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
@@ -21,7 +22,7 @@ const STAGES: { id: Stage; label: string; on: string }[] = [
 ];
 
 /** The card under the tabs: folder, name, client, stage bar and "n of 8 settled". */
-export function ProjectHeader({ project, readiness, ms }: { project: Project; readiness: Readiness; ms: number }) {
+export function ProjectHeader({ project, readiness, aiChecked }: { project: Project; readiness: Readiness; /** An AI answer is part of what is shown. */ aiChecked: boolean }) {
   const router = useRouter();
   const { toast } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -54,7 +55,11 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
           <nav aria-label="Breadcrumb" className="mono-label">
             <Link href="/home" className="hover:underline">Home</Link>
           </nav>
-          <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2rem]">{project.name}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2rem]">{project.name}</h1>
+            {project.sampleDay ? <DemoTag /> : null}
+          </div>
+          {project.sampleDay ? <p className="text-[0.9375rem] text-mute">Sample project, made-up client. Changes reset daily.</p> : null}
           <p className="flex flex-wrap items-center gap-x-2 text-[1rem] text-mute">
             <span>{project.clientName || "No client name"}{project.contact ? ` · ${project.contact}` : ""}</span>
             <span aria-hidden>·</span>
@@ -98,7 +103,7 @@ export function ProjectHeader({ project, readiness, ms }: { project: Project; re
       <div className="flex flex-col items-start gap-2 md:items-end">
         <p className="text-[1.0625rem] font-semibold">{readiness.settled} of {readiness.total} settled</p>
         <Segments settled={readiness.settled} total={readiness.total} />
-        <p className="mono-label">read in {Math.max(1, Math.round(ms))} ms · no AI used</p>
+        <p className="mono-label">{aiChecked ? "Checked with AI" : "Read without AI"}</p>
         <button
           type="button"
           onClick={() => { setLinkFailed(false); setConfirmOpen(true); }}

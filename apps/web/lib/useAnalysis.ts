@@ -20,8 +20,7 @@ export interface AiState {
 type Input = Pick<Project, "pastes" | "roles" | "projectType" | "ai"> & { clientName?: string };
 
 /** Rules-only analysis of every paste, then the stored AI answer if it still matches. Pure and fast; no network. */
-export function analyseProject(project: Input): { analysis: Analysis; rules: Analysis; ai: AiState; ms: number } {
-  const t0 = performance.now();
+export function analyseProject(project: Input): { analysis: Analysis; rules: Analysis; ai: AiState } {
   const ref = new Date(project.pastes[0]?.at ?? 0); // "next Friday" means what it meant the day it was pasted
   const rules = analyseMany(
     project.pastes.map((p) => ({ text: p.text, sourceType: p.sourceType, restore: p.restore })),
@@ -42,7 +41,7 @@ export function analyseProject(project: Input): { analysis: Analysis; rules: Ana
       Object.assign(ai, { status: "stale", provider: project.ai.provider, at: project.ai.at });
     }
   }
-  return { analysis, rules, ai, ms: performance.now() - t0 };
+  return { analysis, rules, ai };
 }
 
 export function useAnalysis(project: Project) {

@@ -12,7 +12,6 @@ import { useCollectAll } from "@/lib/share/client";
 import { usePrefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/Button";
 import { analyseProject } from "@/lib/useAnalysis";
-import { AiStrip } from "./AiStrip";
 import { CalendarCard, DOT, Legend } from "./CalendarCard";
 import { FolderCard, NewTile } from "./FolderCard";
 
@@ -137,8 +136,6 @@ export function HomeView() {
         </h1>
         <p className="text-[1.125rem] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
       </div>
-
-      <AiStrip />
 
       <section aria-label="Money strip" className={cn("grid gap-4 sm:grid-cols-3", money.atRisk > 0 && "sm:grid-cols-2 lg:grid-cols-4")}>
         <Stat tone="bg-watermelon" label="Waiting on replies" value={money.waitingOnReplies} money />

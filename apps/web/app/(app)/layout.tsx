@@ -29,7 +29,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <TopBar user={me} />
           <main className="page-x w-full py-6">
             <SyncNotice />
-            {shared ? <p role="status" className="mb-4 rounded-btn bg-lemon px-4 py-3 text-[0.9375rem]"><b>This is the shared demo account.</b> Anyone can see and change what is here, so do not add real client details.</p> : null}
             {children}
           </main>
         </div>

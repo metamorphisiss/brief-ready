@@ -21,6 +21,7 @@ export function pickNextAction(
   opts: { today: string; quoteTotal: number; handoverNeedsAction: boolean },
 ): NextAction {
   const client = who(project.clientName);
+  const accepted = project.quote?.acceptedTotal !== undefined;
 
   // 1. Overdue payment comes first.
   const overdueRows = (project.plan ?? []).filter((m) => milestoneState(m, opts.today) === "overdue");
@@ -63,7 +64,7 @@ export function pickNextAction(
     const more = chosen.blocking.length - 1;
     return {
       title: `Ask ${client} about ${top.label.toLowerCase()}`,
-      detail: more > 0 ? `Plus ${more} more open ${more === 1 ? "question" : "questions"} in ${chosen.topic}.` : `Settle this before locking the quote.`,
+      detail: more > 0 ? `Plus ${more} more open ${more === 1 ? "question" : "questions"} in ${chosen.topic}.` : accepted ? "Still open, though the quote is accepted. Settle it before you deliver." : "Settle this before locking the quote.",
       cta: "Write message",
       target: "messages",
       topic: chosen.topic,
@@ -71,7 +72,6 @@ export function pickNextAction(
   }
 
   // 4. Quote sent and waiting on client reply.
-  const accepted = project.quote?.acceptedTotal !== undefined;
   if (project.quote?.sentAt && !accepted) {
     return {
       title: `Follow up with ${client} on the quote`,

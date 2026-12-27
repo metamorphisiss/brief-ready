@@ -59,3 +59,12 @@ test("uses neutral fallback when clientName is blank", () => {
   });
   assert.match(next.title, /the client/);
 });
+
+test("does not talk about locking a quote that is already accepted", () => {
+  // everything settled except the one point under test
+  const analysis = analyse("Need a bakery website.", { now: NOW, projectType: "informational" });
+  for (const n of analysis.evaluation.nodes) if (n.id !== "look.style") n.state = "confirmed";
+  const detail = (quote) => pickNextAction(baseProject({ quote }), analysis, { today: "2026-12-20", quoteTotal: 30000, handoverNeedsAction: false }).detail;
+  assert.match(detail(undefined), /before locking the quote/);
+  assert.match(detail({ acceptedTotal: 30000 }), /quote is accepted/);
+});

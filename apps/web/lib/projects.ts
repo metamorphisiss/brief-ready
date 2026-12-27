@@ -197,6 +197,8 @@ export interface Project {
   /** History entry keys (version:nodeId) of conflicts the user has settled. */
   resolved?: string[];
   demo?: boolean;
+  /** Set on the ready-made projects of the shared demo account: the day it was made, YYYY-MM-DD. */
+  sampleDay?: string;
 }
 
 const KEY = "briefready.projects.v1";
@@ -652,6 +654,12 @@ export function adoptOldProjects() {
   } catch {
     // unreadable or storage blocked: the old list stays as it is
   }
+}
+
+/** Adds the demo account's ready-made projects, in place of older copies of the same ones. */
+export function putSamples(samples: Project[]) {
+  const ids = new Set(samples.map((p) => p.id));
+  write([...read().filter((p) => !ids.has(p.id)), ...samples].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")));
 }
 
 /** Everything in this account, for the export button. */
