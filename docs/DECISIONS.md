@@ -83,3 +83,12 @@ The whole app uses the landing page's scheme: deep teal ground, cream text, brig
 - **Links to files, not uploads.** Only `https` links without a login in them. Files stay visible when money is still due.
 - **The builder picks fields** (`lib/handover/pack.ts`) and the server drops anything else. The early budget is left out because it would sit beside the final price. A renewal reminder shows a fixed name, never its free note.
 - **No table, no link.** With Supabase keys but without migration 0007 it refuses, instead of keeping a year-long page in memory.
+
+## Quote negotiator, part 1: "thoda kam karo na"
+
+- **AI reads and writes, code prices.** The AI gets the client's message with every name and number hidden, and the names of the quoted items. It never gets a price or the room to negotiate. It writes replies with gaps such as `[NEW_PRICE]`; the app fills them in and refuses a reply with a number of its own.
+- **A guided assistant, not an agent.** Nothing is sent or changed without a click. With the AI off or busy, the options and a ready-made reply still work.
+- **Room to negotiate** is blank until set, as % or ₹, in Settings or per quote. It is counted from the full price, so a client who asks twice does not get past it.
+- **A new price keeps the old one** (`quote.offers`). Work that was cut (`locked.cut`) is left off the to-do list and the handover page, although the client's messages still mention it.
+- **Order:** Groq large model first, because it also writes. The brief check keeps small first. Both share one daily allowance, now 30 per person.
+- **Measured on 27 Dec 2026, made-up messages only:** after one round of fixes the two Groq models read 21 of 22 correctly. Half of those were messages used for the fixes, so expect less on real chats.

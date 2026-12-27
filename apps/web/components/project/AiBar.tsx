@@ -12,7 +12,7 @@ import { useAiPrefs, type AiPrefs } from "@/lib/ai/prefs";
 import { setProjectAi, type Project } from "@/lib/projects";
 import type { AiState } from "@/lib/useAnalysis";
 
-const destination = (p: AiPrefs) =>
+export const aiDestination = (p: AiPrefs) =>
   p.mode === "hosted"
     ? "the free AI chain configured on our server" +
       (p.allowTraining
@@ -103,7 +103,7 @@ export function AiBar({ project, rules, ai, unsure }: { project: Project; rules:
           <div className="flex flex-col gap-4">
             <p className="text-mute">
               Names, phone numbers, emails, amounts, dates and counts are replaced by tokens first. The rules already read the real values on your device.
-              This goes to <b className="text-ink">{destination(prefs)}</b>.
+              This goes to <b className="text-ink">{aiDestination(prefs)}</b>.
             </p>
             <div>
               <h3 className="mono-label">Messages ({prep.prepared.payload.messages.length})</h3>

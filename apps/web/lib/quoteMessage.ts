@@ -12,7 +12,7 @@ export interface MessageBase {
 }
 
 export interface QuoteMessageInput extends MessageBase {
-  q: Pick<Quote, "total" | "lines" | "notIncluded" | "rush" | "extras" | "tax">;
+  q: Pick<Quote, "total" | "lines" | "notIncluded" | "rush" | "extras" | "tax" | "discount">;
   depositPct: number;
 }
 
@@ -48,6 +48,7 @@ export function quoteMessage(i: QuoteMessageInput): WrittenMessage {
   const items = q.lines.map((l) => `- ${l.label}: ${inr(l.amount)}`);
   if (q.rush) items.push(`- Rush (tight deadline): ${inr(q.rush)}`);
   if (q.extras) items.push(`- Extra rounds of changes: ${inr(q.extras)}`);
+  if (q.discount) items.push(`- Discount: -${inr(q.discount)}`);
   if (q.tax) items.push(`- Tax: ${inr(q.tax)}`);
   // one item is its own total: the same figure twice reads like a mistake
   if (items.length > 1) items.push("", `Total: ${inr(q.total)}`);

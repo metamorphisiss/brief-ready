@@ -59,6 +59,8 @@ export interface Quote {
   subtotal: number;
   rush: number;
   extras: number;
+  /** Taken off after negotiating, before tax. */
+  discount?: number;
   taxable: number;
   tax: number;
   total: number;
@@ -173,6 +175,7 @@ export function quoteToText(q: Quote, o: { projectName: string; clientName?: str
   for (const l of q.lines) out.push(`${l.label}: ${f(l.amount)} (${l.working})`);
   if (q.rush) out.push(`Rush (tight deadline): ${f(q.rush)}`);
   if (q.extras) out.push(`Extra revision rounds: ${f(q.extras)}`);
+  if (q.discount) out.push(`Discount: -${f(q.discount)}`);
   if (q.tax) out.push(`Tax: ${f(q.tax)}`);
   out.push("", `Total: ${f(q.total)}`);
   if (q.notIncluded.length) {

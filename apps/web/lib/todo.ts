@@ -38,13 +38,17 @@ export function tasksFor(p: Project, a: Analysis, includedRevisions: number): Ta
   const folders = p.assets ?? DEFAULT_ASSET_FOLDERS();
   add("planning", "assets", "Collect the client's files", folders.every((f) => f.status === "received" || f.status === "saved"));
 
+  const cut = new Set((p.quote?.locked?.cut ?? []).map((c) => c.id)); // taken out while negotiating
+
   // building: one task per page and feature the client confirmed
   const pages = a.evaluation.byId["pages.list"];
   const names = pages?.state === "confirmed" && pages.value ? pages.value.split(/,|\band\b|&/i).map((s) => s.trim()).filter(Boolean) : [];
-  for (const n of names) add("building", `page:${n.toLowerCase()}`, `Build the ${n} page`, moved);
-  if (!names.length) add("building", "pages", "Build the pages", moved);
+  for (const n of cut.has("pages") ? [] : names) add("building", `page:${n.toLowerCase()}`, `Build the ${n} page`, moved);
+  // fewer pages than the client named: which ones stay is between you and them
+  const agreed = cut.has("pages") ? p.quote?.locked?.quote.lines.find((l) => l.id === "pages")?.label : undefined;
+  if (!names.length || agreed) add("building", "pages", agreed ? `Build the ${agreed} you agreed` : "Build the pages", moved);
   for (const n of a.evaluation.nodes) {
-    if (n.component === 2 && n.state === "confirmed" && n.id !== "features.core") add("building", `feature:${n.id}`, `Add: ${n.label.toLowerCase()}`, moved);
+    if (n.component === 2 && n.state === "confirmed" && n.id !== "features.core" && !cut.has(n.id)) add("building", `feature:${n.id}`, `Add: ${n.label.toLowerCase()}`, moved);
   }
   add("building", "content", "Add the client's text and images", moved);
   add("building", "devices", "Check it on a phone and a laptop", moved);

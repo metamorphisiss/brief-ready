@@ -71,6 +71,9 @@ const ELSEWHERE = new Set(["budget.amount"]);
 function agreedPart(p: Project, a: Analysis): Pack["agreed"] {
   const lines: { label: string; text: string }[] = [];
   const rounds = p.quote?.acceptedTotal !== undefined ? p.quote.locked?.rounds : undefined;
+  const cut = new Set((p.quote?.acceptedTotal !== undefined ? (p.quote.locked?.cut ?? []) : []).map((c) => c.id));
+  if (cut.has("pages")) for (const id of ["pages.count", "pages.list"]) cut.add(id);
+  if (cut.has("rush")) cut.add("deadline.date");
   for (const s of buildBrief(a, { projectName: p.name }, p.overrides).sections) {
     if (["summary", "hosting", "responsibilities", "open"].includes(s.id)) continue;
     if (s.override !== undefined) {
@@ -83,9 +86,12 @@ function agreedPart(p: Project, a: Analysis): Pack["agreed"] {
     for (const l of s.lines) {
       if ((l.state !== "confirmed" && l.state !== "ruled_out") || !l.nodeId || ELSEWHERE.has(l.nodeId)) continue;
       if (l.nodeId === "revisions.rounds" && rounds !== undefined) continue;
+      if (cut.has(l.nodeId)) continue; // taken out to lower the price
       lines.push({ label: l.label, text: l.items ? l.items.map(quoted).join("\n") : l.text === l.quote ? quoted(l.text) : l.text });
     }
   }
+  const pages = cut.has("pages") ? p.quote?.locked?.quote.lines.find((l) => l.id === "pages")?.label : undefined;
+  if (pages) lines.push({ label: "Pages", text: `${pages} in the price` });
   if (rounds !== undefined) lines.push({ label: "Rounds of changes", text: `${rounds} included in the price` });
   return {
     price: p.quote?.acceptedTotal,

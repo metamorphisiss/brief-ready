@@ -60,7 +60,7 @@ export function buildHttpRequest(link: Link, req: AiRequestText, extra: ChatTurn
       // only hosts that do not keep or train on prompts; if none serves the model, the chain moves on
       if (link.id === "openrouter") body.provider = { data_collection: "deny" };
       if (link.jsonMode === "schema") {
-        body.response_format = { type: "json_schema", json_schema: { name: "brief_points", strict: true, schema: PROVIDER_SCHEMA } };
+        body.response_format = { type: "json_schema", json_schema: { name: req.schema?.name ?? "brief_points", strict: true, schema: req.schema?.schema ?? PROVIDER_SCHEMA } };
       } else if (link.jsonMode === "object") {
         body.response_format = { type: "json_object" };
       }

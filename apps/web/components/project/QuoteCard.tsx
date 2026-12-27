@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { NegotiateStrip } from "@/components/negotiate/NegotiateSheet";
 import { QuoteLines } from "@/components/project/QuoteLines";
 import { QuoteMessages } from "@/components/project/QuoteMessages";
 import { SettleSheet } from "@/components/project/SettleSheet";
@@ -11,8 +12,9 @@ import { ChevronDownIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
-import { defaultPlan, milestoneState, planTotals, priceMilestones, quoteToText, stuckPoints, type Analysis, type Milestone, type PayStatus } from "@/lib/engine";
+import { defaultPlan, looksLikePushback, milestoneState, planTotals, priceMilestones, quoteToText, stuckPoints, type Analysis, type Milestone, type PayStatus } from "@/lib/engine";
 import { inr, liveQuoteFor, lockQuote, namedPages } from "@/lib/money";
+import { replySince } from "@/lib/negotiate";
 import { usePrefs } from "@/lib/prefs";
 import { acceptQuote, newId, reviseQuote, sendQuote, setPlan, setQuote, type Project } from "@/lib/projects";
 
@@ -53,6 +55,8 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
   const pages = project.quote?.pages ?? namedPages(analysis.evaluation);
   const rounds = locked?.rounds ?? project.quote?.revisionRounds ?? prefs.quote.includedRevisions;
   const sentAt = !accepted ? project.quote?.sentAt : undefined;
+  const changed = !!(locked?.cut?.length || locked?.quote.discount);
+  const nudge = useMemo(() => looksLikePushback(replySince(project)), [project]);
 
   async function copy() {
     const ok = await copyText(quoteToText(q, { projectName: project.name, clientName: project.clientName }));
@@ -67,7 +71,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
     setWarning(null);
     const due = analysis.evaluation.byId["deadline.date"];
     const delivery = due?.state === "confirmed" && due.value && /^\d{4}-\d{2}-\d{2}$/.test(due.value) ? due.value : undefined;
-    acceptQuote(project.id, lockQuote(project, analysis, prefs.quote, now), defaultPlan(q.total, settings.depositPct, delivery, today()));
+    acceptQuote(project.id, lockQuote(project, analysis, prefs.quote, now), defaultPlan(q.total, settings.depositPct, locked?.deliverBy ?? delivery, today()));
     toast("Accepted. The project is Active and the payment plan is ready.");
   }
 
@@ -87,6 +91,8 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
         </span>
         <ChevronDownIcon width={20} height={20} className={cn("shrink-0 transition-transform", open && "rotate-180")} />
       </button>
+
+      {sentAt && locked ? <NegotiateStrip project={project} locked={locked} nudge={nudge} /> : null}
 
       {open ? (
         <div className="flex flex-col gap-5">
@@ -115,6 +121,8 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
             <p className="rounded-btn bg-white/50 p-3 text-[0.9375rem]">
               {!locked
                 ? "This was marked as sent before prices were kept, so it still follows your rates. Press Revise quote, check the price, then mark it as sent again."
+                : changed
+                  ? "This is the price you agreed to offer. Revise quote starts again from the brief and your rates, without the changes you made for the client."
                 : live.total === q.total
                   ? "This is the price you sent. It stays the same if your rates or the dates change."
                   : `This is the price you sent. With today's brief and rates it would be ${inr(live.total)}. To change it, press Revise quote.`}

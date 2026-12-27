@@ -57,8 +57,8 @@ export function clearAiCache() {
   }
 }
 
-const browserFetch: FetchLike = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
-const ownState = createRouterState();
+const browserFetch = (timeoutMs: number): FetchLike => (url, init) =>
+  fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 
 /** Used only if every provider fails on the bakery demo, so a demo never depends on a live call. */
 function demoFixture(prepared: PreparedCheck): ProviderOutput | null {
@@ -118,7 +118,8 @@ export async function runAiCheck(a: Analysis, ctx: CheckContext, prefs: AiPrefs,
       }
     } else {
       const link = prefs.mode === "own" ? ownLink(prefs.own) : localLink(prefs.local);
-      routed = await routeAi({ links: [link], fetch: browserFetch, state: ownState, request, timeoutMs: prefs.mode === "local" ? 60_000 : 20_000 });
+      const timeoutMs = prefs.mode === "local" ? 60_000 : 20_000;
+      routed = await routeAi({ links: [link], fetch: browserFetch(timeoutMs), state: createRouterState(), request, timeoutMs });
     }
 
     if (!routed.ok && demo) {

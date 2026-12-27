@@ -47,7 +47,7 @@ export function chainFromEnv(env: Env): Link[] {
 }
 
 export const allowTrainingFromEnv = (env: Env) => env.AI_ALLOW_TRAINING_PROVIDERS === "true";
-export const userDailyCapFromEnv = (env: Env) => num(env.AI_DAILY_CAP_PER_USER, 10);
+export const userDailyCapFromEnv = (env: Env) => num(env.AI_DAILY_CAP_PER_USER, 30);
 
 /** Bump when the prompt, schema or tree changes, so cached answers from the old setup are never reused. */
 export const AI_CHAIN_VERSION = "1";

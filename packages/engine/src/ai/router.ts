@@ -39,19 +39,21 @@ export interface Attempt {
   ms?: number;
 }
 
-export interface RouteOptions {
+export interface RouteOptions<T = ProviderOutput> {
   links: Link[];
   fetch: FetchLike;
   state: RouterState;
   request: AiRequestText;
+  /** Reads the model's text. Left out: the brief check's reader. A bad answer gets one repair try, then the next link. */
+  parse?: (text: string) => { ok: true; output: T } | { ok: false; error: string };
   /** Lets links that may use content for training run (default false). */
   allowTraining?: boolean;
   timeoutMs?: number;
   now?: () => number;
 }
 
-export type RouteResult =
-  | { ok: true; output: ProviderOutput; link: { id: string; label: string; model: string }; attempts: Attempt[] }
+export type RouteResult<T = ProviderOutput> =
+  | { ok: true; output: T; link: { id: string; label: string; model: string }; attempts: Attempt[] }
   | { ok: false; reason: "no_links" | "all_failed"; attempts: Attempt[] };
 
 const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -84,7 +86,8 @@ export function usageToday(state: RouterState, id: string, now = Date.now()): nu
  * Try each link in order and return the first validated reply. Never retries a failing link twice in one request
  * (except one repair retry for invalid JSON). Never throws: every failure is recorded and the next link is tried.
  */
-export async function routeAi(o: RouteOptions): Promise<RouteResult> {
+export async function routeAi<T = ProviderOutput>(o: RouteOptions<T>): Promise<RouteResult<T>> {
+  const read = o.parse ?? (parseModelText as NonNullable<RouteOptions<T>["parse"]>);
   const now = o.now ?? (() => Date.now());
   const timeout = o.timeoutMs ?? 12_000;
   const attempts: Attempt[] = [];
@@ -145,7 +148,7 @@ export async function routeAi(o: RouteOptions): Promise<RouteResult> {
       } catch {
         text = null;
       }
-      const parsed = text === null ? ({ ok: false, error: "unrecognised response" } as const) : parseModelText(text);
+      const parsed = text === null ? ({ ok: false, error: "unrecognised response" } as const) : read(text);
       if (parsed.ok) {
         o.state.circuits.delete(link.id);
         rec("ok", { status: res.status, ms });

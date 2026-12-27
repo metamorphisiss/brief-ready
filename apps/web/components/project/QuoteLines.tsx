@@ -24,6 +24,7 @@ export function QuoteLines({ q, rounds, settings }: { q: Quote; rounds: number; 
           )}
           {q.rush ? <tr><td className="py-2.5">Rush (tight deadline)</td><td className="py-2.5 text-mute">{Math.round(settings.rushFactor * 100)}% on top</td><td className="py-2.5 text-right font-semibold">{inr(q.rush)}</td></tr> : null}
           {q.extras ? <tr><td className="py-2.5">Extra revision rounds</td><td className="py-2.5 text-mute">{rounds - settings.includedRevisions} × {settings.revisionFee}</td><td className="py-2.5 text-right font-semibold">{inr(q.extras)}</td></tr> : null}
+          {q.discount ? <tr><td className="py-2.5">Discount</td><td className="py-2.5 text-mute">Agreed with the client</td><td className="py-2.5 text-right font-semibold">-{inr(q.discount)}</td></tr> : null}
           {q.tax ? <tr><td className="py-2.5">Tax</td><td className="py-2.5 text-mute">{settings.taxPct}%</td><td className="py-2.5 text-right font-semibold">{inr(q.tax)}</td></tr> : null}
         </tbody>
         <tfoot>

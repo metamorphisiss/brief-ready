@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { accountKey } from "@/lib/account";
 import type { StoredAi } from "@/lib/ai/client";
 import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
-import { answersToPaste, type Milestone, type Quote, type QuoteSettings, type ShareAnswer } from "@/lib/engine";
+import { answersToPaste, type Milestone, type Quote, type QuoteSettings, type Room, type ShareAnswer } from "@/lib/engine";
 import { closeHandovers } from "@/lib/handover/client";
 import { closeShareLinks } from "@/lib/share/revoke";
 
@@ -66,6 +66,10 @@ export interface LockedQuote {
   /** The rates and terms it was worked out with. */
   settings: QuoteSettings;
   rounds: number;
+  /** Work taken out while negotiating, by quote line id. The client's messages still mention it, but it is not in the deal. */
+  cut?: { id: string; label: string }[];
+  /** YYYY-MM-DD, when the date was moved to drop the rush fee. */
+  deliverBy?: string;
 }
 
 export interface StoredQuote {
@@ -77,6 +81,10 @@ export interface StoredQuote {
   sentAt?: string;
   /** Set when the quote is sent or accepted. Quotes sent before this existed do not have it. */
   locked?: LockedQuote;
+  /** Prices the client had before this one, oldest first. */
+  offers?: { at: string; locked: LockedQuote }[];
+  /** The most to take off this quote, when it differs from Settings. Private. */
+  room?: Room;
   /** The total at the moment it was accepted. */
   acceptedTotal?: number;
   acceptedAt?: string;
@@ -456,6 +464,24 @@ export function reviseQuote(id: string) {
     delete quote.sentAt;
     delete quote.locked;
     return { ...p, quote };
+  });
+}
+
+/** A new price for a quote the client already has. The one they had is kept, so you can go back to it. */
+export function offerPrice(id: string, next: LockedQuote) {
+  update(id, (p) => {
+    if (!p.quote?.locked || p.quote.acceptedTotal !== undefined) return p;
+    const now = new Date().toISOString();
+    return { ...p, quote: { ...p.quote, offers: [...(p.quote.offers ?? []), { at: p.quote.sentAt ?? now, locked: p.quote.locked }], locked: next, sentAt: now } };
+  });
+}
+
+/** Back to the price before the last one. */
+export function undoOffer(id: string) {
+  update(id, (p) => {
+    const last = p.quote?.offers?.at(-1);
+    if (!last || p.quote?.acceptedTotal !== undefined) return p;
+    return { ...p, quote: { ...p.quote, offers: p.quote!.offers!.slice(0, -1), locked: last.locked, sentAt: last.at } };
   });
 }
 

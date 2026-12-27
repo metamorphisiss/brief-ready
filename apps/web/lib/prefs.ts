@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { accountKey } from "@/lib/account";
-import { DEFAULT_QUOTE_SETTINGS, type Channel, type MessageTone, type QuoteSettings } from "@/lib/engine";
+import { DEFAULT_QUOTE_SETTINGS, type Channel, type MessageTone, type QuoteSettings, type Room } from "@/lib/engine";
 
 export interface Prefs {
   tone: MessageTone;
@@ -11,6 +11,8 @@ export interface Prefs {
   myName: string;
   /** Added to payment reminders. Stays in this browser, unless the user ticks it on a handover pack. */
   upiId: string;
+  /** The most you would take off a quote. Left out until the user sets it. Never shown to a client or sent to an AI. */
+  room?: Room;
   /** Rates and defaults for the quote generator. */
   quote: QuoteSettings;
 }

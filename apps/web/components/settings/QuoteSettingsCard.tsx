@@ -1,5 +1,6 @@
 "use client";
 
+import { RoomField } from "@/components/negotiate/RoomField";
 import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { DEFAULT_QUOTE_SETTINGS, type QuoteSettings } from "@/lib/engine";
@@ -19,7 +20,7 @@ const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: nu
 
 /** The numbers behind every quote. Starting values are placeholders, not advice on what to charge. */
 export function QuoteSettingsCard() {
-  const { quote, upiId } = usePrefs();
+  const { quote, upiId, room } = usePrefs();
   const badUpi = upiId.trim() !== "" && !isUpiId(upiId);
   return (
     <Card tone="cantaloupe" className="flex flex-col gap-4">
@@ -46,6 +47,7 @@ export function QuoteSettingsCard() {
           </label>
         ))}
       </div>
+      <RoomField room={room} onChange={(r) => setPrefs({ room: r })} hint="The most you would take off a quote. Never shown to a client or sent to an AI. Leave it blank and the app asks before it suggests a discount." />
       <label className="flex max-w-sm flex-col gap-1 text-[0.9375rem] font-semibold">
         Your UPI ID
         <input

@@ -20,18 +20,22 @@ export type ProviderOutput = z.infer<typeof ProviderOutputSchema>;
 export type ParseResult = { ok: true; output: ProviderOutput } | { ok: false; error: string };
 
 /** Pull the JSON object out of a model reply (it may be wrapped in a code fence or have text around it). */
-export function parseModelText(text: string): ParseResult {
+export function jsonIn(text: string): { ok: true; value: unknown } | { ok: false; error: string } {
   const stripped = text.replace(/```(?:json)?/gi, "").trim();
   const start = stripped.indexOf("{");
   const end = stripped.lastIndexOf("}");
   if (start < 0 || end <= start) return { ok: false, error: "no JSON object" };
-  let json: unknown;
   try {
-    json = JSON.parse(stripped.slice(start, end + 1));
+    return { ok: true, value: JSON.parse(stripped.slice(start, end + 1)) };
   } catch {
     return { ok: false, error: "invalid JSON" };
   }
-  const parsed = ProviderOutputSchema.safeParse(json);
+}
+
+export function parseModelText(text: string): ParseResult {
+  const json = jsonIn(text);
+  if (!json.ok) return json;
+  const parsed = ProviderOutputSchema.safeParse(json.value);
   return parsed.success ? { ok: true, output: parsed.data } : { ok: false, error: "schema mismatch" };
 }
 

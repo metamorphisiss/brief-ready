@@ -38,6 +38,8 @@ export const PROVIDER_SCHEMA = {
 export interface AiRequestText {
   system: string;
   user: string;
+  /** The shape of the answer, for providers that can enforce one. Left out: the brief check's. */
+  schema?: { name: string; schema: object };
 }
 
 /**

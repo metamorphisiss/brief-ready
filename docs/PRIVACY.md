@@ -1,6 +1,6 @@
 # Privacy: what leaves your device
 
-BriefReady reads your client's request **on your device** by default. The AI step is optional and only runs when you press "Check with AI" and confirm the sheet that shows exactly what will be sent.
+BriefReady reads your client's request **on your device** by default. The AI step is optional and only runs when you press "Check with AI" and confirm the sheet that shows exactly what will be sent. "Client wants it cheaper" uses AI only when you press one of its AI buttons; "See what the AI gets" shows the client's message as it will be sent.
 
 ## What is sent (and what is not)
 
@@ -9,7 +9,8 @@ Before anything is sent, names, phone numbers, emails, UPI ids, links, amounts, 
 Names inside a message are found with a list of common first names, wording such as "my name is", and capital letters. This can miss an uncommon name typed in small letters, or a name written in a script without capitals such as Hindi. It can also hide a place or brand. Read the sheet before you confirm: it shows the exact text that will be sent.
 
 Sent: the masked messages (who spoke: client, me or unknown) and a list of the points still open.
-Never sent to an AI provider: your name, the client's name, contact details, exact amounts and dates, your original paste.
+For a price reply: the client's message with every number hidden, the names of the items in your quote, the option you picked, the current draft and any change you ask for.
+Never sent to an AI provider: your prices, your room to negotiate, your name, the client's name, contact details, exact amounts and dates, your original paste.
 
 ## Who can receive masked text
 

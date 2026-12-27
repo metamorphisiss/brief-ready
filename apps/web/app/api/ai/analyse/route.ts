@@ -1,12 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import {
-  allowTrainingFromEnv, buildAiRequest, cacheKeyInput, chainFromEnv, findLeftoverIdentifiers, hasCredentials, routeAi, userDailyCapFromEnv,
-  type AiPayload, type FetchLike,
-} from "@/lib/engine";
-import { clientIp } from "@/lib/http";
-import { createClient } from "@/lib/supabase/server";
-import { cacheGet, cachePut, newAnonId, refundUserCredit, sha256, store, takeUserCredit } from "@/lib/ai/server";
+import { buildAiRequest, cacheKeyInput, findLeftoverIdentifiers, type AiPayload } from "@/lib/engine";
+import { runHosted } from "@/lib/ai/hosted";
+import { cacheGet, cachePut, sha256 } from "@/lib/ai/server";
 
 export const runtime = "nodejs";
 
@@ -26,8 +22,6 @@ const Body = z.object({
   }),
 });
 
-const timeoutFetch: FetchLike = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(12_000) });
-
 /**
  * Hosted AI step. The browser sends only the masked payload; this route adds the fixed system prompt (it will not run
  * arbitrary prompts), checks the payload again for identifiers, applies the per-user cap, tries the free chain in
@@ -43,51 +37,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "leak" }, { status: 422 });
   }
 
-  const links = chainFromEnv(process.env);
-  if (!links.some((l) => l.enabled && hasCredentials(l))) {
-    return NextResponse.json({ ok: false, reason: "no_links", attempts: [] });
-  }
-
-  // who is asking: require sign-in when Supabase is configured; in preview mode key by IP (or anon cookie)
-  let userId: string | null = null;
-  const supabase = await createClient();
-  if (supabase) {
-    userId = (await supabase.auth.getUser()).data.user?.id ?? null;
-    if (!userId) return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
-  }
-  let anon = req.cookies.get("br_anon")?.value;
-  const newAnon = !userId && !anon;
-  if (newAnon) anon = newAnonId();
-  const ip = clientIp(req);
-  const who = userId ?? (ip !== "unknown" ? `ip:${ip}` : `anon:${anon}`);
-
-  const cap = userDailyCapFromEnv(process.env);
-  const credit = await takeUserCredit(who, cap);
-  const withCookie = (res: NextResponse) => {
-    if (newAnon) res.cookies.set("br_anon", anon!, { httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
-    return res;
-  };
-  if (!credit.ok) return withCookie(NextResponse.json({ ok: false, reason: "user_cap", cap }, { status: 429 }));
-
   const key = sha256(cacheKeyInput(JSON.stringify(payload), projectType));
-  const hit = cacheGet(key);
-  if (hit) return withCookie(NextResponse.json({ ok: true, output: hit.output, provider: hit.provider, cached: true, used: credit.used, cap }));
-
-  const result = await routeAi({
-    links,
-    fetch: timeoutFetch,
-    state: store.router,
+  return runHosted(req, {
     request: buildAiRequest(payload, projectType),
-    // both the operator (env) and the user must opt in before a provider that may train on content is used
-    allowTraining: allowTrainingFromEnv(process.env) && allowTraining === true,
+    allowTraining,
+    saved: { get: () => cacheGet(key), put: (v) => cachePut(key, v) },
   });
-
-  if (!result.ok) {
-    await refundUserCredit(who); // a failed analysis does not use up the user's allowance
-    return withCookie(
-      NextResponse.json({ ok: false, reason: result.reason, attempts: result.attempts.map((a) => ({ label: a.label, outcome: a.outcome })) }),
-    );
-  }
-  cachePut(key, { output: result.output, provider: result.link });
-  return withCookie(NextResponse.json({ ok: true, output: result.output, provider: result.link, cached: false, used: credit.used, cap }));
 }
