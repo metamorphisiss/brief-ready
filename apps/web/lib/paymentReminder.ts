@@ -70,7 +70,8 @@ const CLOSE: Record<Stage, Record<MessageTone, string>> = {
 /** Their words back up the request only if they are about the same split. */
 function backsUp(agreed: string, pct: number): boolean {
   const said = [...agreed.matchAll(/(\d{1,3})\s*%/g)].map((m) => Number(m[1]));
-  return agreed.length <= 160 && said.every((n) => n === pct || n === 100 - pct);
+  // an extra is not a share of the quote, so what they said about the split is not about it
+  return pct > 0 && agreed.length <= 160 && said.every((n) => n === pct || n === 100 - pct);
 }
 
 /** A polite nudge that gets firmer with time. Plain templates: no AI, and nothing claimed that is not on record. */

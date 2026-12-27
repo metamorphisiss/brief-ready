@@ -127,7 +127,8 @@ export function checkReading(original: string, items: ReadInput["items"], out: R
 /* ---------------- step 2: writing ---------------- */
 
 /** The gaps the app fills in. The AI only ever sees these names. */
-export type Gap = "CLIENT" | "OLD_PRICE" | "NEW_PRICE" | "NEW_DATE" | "MY_NAME";
+export const GAPS = ["CLIENT", "OLD_PRICE", "NEW_PRICE", "NEW_DATE", "MY_NAME", "EXTRA_PRICE", "EXTRA_DAYS", "FREE_TOTAL"] as const;
+export type Gap = (typeof GAPS)[number];
 
 export interface WriteInput {
   /** The client's message, masked. May be empty. */
@@ -149,7 +150,7 @@ export interface WriteInput {
   previous?: string;
 }
 
-const GAP_MEANING: Record<Gap, string> = {
+const GAP_MEANING: Partial<Record<Gap, string>> = {
   CLIENT: "the client's first name",
   OLD_PRICE: "the price in the quote they have",
   NEW_PRICE: "the new price",
@@ -175,7 +176,7 @@ Rules:
 8. WhatsApp and Slack: no subject, no signature. Email: a greeting line, the message, the question, then a sign-off with [MY_NAME] on its own line if that gap exists. Nothing after the sign-off.
 9. Output only JSON: {"message":"..."}`;
 
-const LANGUAGE: Record<ReplyLanguage, string> = {
+export const LANGUAGE: Record<ReplyLanguage, string> = {
   english: "Plain, simple English.",
   hinglish: "Natural Hinglish as Indian freelancers text: Hindi in Roman letters mixed with common English words (website, price, page). Easy and warm, the way people text on WhatsApp; no stiff words such as 'propose', 'sahmat' or 'shamil'. Polite 'aap', never 'tu' or 'tum'. No Devanagari. You do not know if the freelancer is a man or a woman, so avoid verb forms that show it: write 'ho jayega' or 'kar sakte hain', never 'karunga', 'karungi', 'deta hoon' or 'sakti hoon'.",
 };
@@ -225,16 +226,19 @@ const GENDERED = /\b(?:(?:kar|de|le|bata|bhej|ho|rakh|dekh)(?:ung[ai]|unga|ungi)
 const NEEDS: Record<Approach, Gap[]> = { cut: ["NEW_PRICE"], discount: ["NEW_PRICE"], hold: [] };
 
 /** What is wrong with a reply, or null when it is safe to show. Any number the app did not supply is refused. */
-export function replyProblem(message: string, approach: Approach, gaps: Gap[]): string | null {
+export function gapProblem(message: string, gaps: Gap[], needs: Gap[]): string | null {
   const used = [...message.matchAll(/\[([^\]]*)\]/g)].map((m) => m[1]);
   if (used.some((g) => !gaps.includes(g as Gap))) return "unknown gap";
   const words = message.replace(/\[[A-Z_]+\]/g, " ");
   if (/\p{N}|[₹$€£%]/u.test(words)) return "a number of its own";
   if (SPELLED.test(words)) return "an amount in words";
   if (GENDERED.test(words)) return "a guess at who is writing";
-  if ([...NEEDS[approach], ...(gaps.includes("NEW_DATE") ? (["NEW_DATE"] as Gap[]) : [])].some((g) => !used.includes(g))) return "a missing price or date";
+  if (needs.some((g) => !used.includes(g))) return "a missing price or date";
   return null;
 }
+
+export const replyProblem = (message: string, approach: Approach, gaps: Gap[]): string | null =>
+  gapProblem(message, gaps, [...NEEDS[approach], ...(gaps.includes("NEW_DATE") ? (["NEW_DATE"] as Gap[]) : [])]);
 
 export const fillGaps = (message: string, values: Partial<Record<Gap, string>>): string =>
   message.replace(/\[([A-Z_]+)\]/g, (whole, g: string) => values[g as Gap] ?? whole).trim();

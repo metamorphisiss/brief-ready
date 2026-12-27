@@ -76,6 +76,7 @@ export function applyAiResults(
   const nodes: NodeResult[] = evaluation.nodes.map((n) => ({ ...n, evidences: [...n.evidences], vagueHits: [...n.vagueHits] }));
   const byId: Record<string, NodeResult> = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const notes: ValidationNote[] = [];
+  const pending: NodeResult[] = [];
 
   for (const r of parsed.data.results) {
     const node = byId[r.nodeId];
@@ -174,17 +175,30 @@ export function applyAiResults(
       continue;
     }
     node.value = spec.value;
-
-    // Parent must be settled (never Confirmed while the parent is open).
-    const parent = node.parent ? byId[node.parent] : undefined;
-    if (parent && parent.state !== "confirmed" && parent.state !== "ruled_out") {
-      node.state = "unclear";
-      node.note = `Waiting on "${parent.label}".`;
-      continue;
-    }
+    // Tentatively confirm; parent-settled invariants run after the loop so result order never matters.
     node.state = "confirmed";
     node.note = undefined;
-    notes.push({ nodeId: r.nodeId, kind: "accepted", message: "Quote verified in the original." });
+    pending.push(node);
+  }
+
+  const isSettled = (n: NodeResult | undefined) => !n || n.state === "confirmed" || n.state === "ruled_out";
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of pending) {
+      if (node.state !== "confirmed") continue;
+      const parent = node.parent ? byId[node.parent] : undefined;
+      if (!isSettled(parent)) {
+        node.state = "unclear";
+        node.note = `Waiting on "${parent!.label}".`;
+        changed = true;
+      }
+    }
+  }
+  for (const node of pending) {
+    if (node.state === "confirmed") {
+      notes.push({ nodeId: node.id, kind: "accepted", message: "Quote verified in the original." });
+    }
   }
 
   return {

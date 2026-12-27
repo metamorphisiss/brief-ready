@@ -1,24 +1,25 @@
 "use client";
 
 import {
-  buildReadRequest, buildWriteRequest, checkReading, createRouterState, hideForReply, parseRead, parseWrite, replyProblem, routeAi,
-  type AiRequestText, type FetchLike, type ReadInput, type ReadOutput, type ReplyReading, type RouteOptions, type WriteInput, type WriteOutput,
+  buildCompareRequest, buildExtraReplyRequest, buildReadRequest, buildWriteRequest, checkCompare, checkReading, createRouterState, extraReplyProblem, hideForReply, parseCompare, parseRead, parseWrite, replyProblem, routeAi,
+  type AiRequestText, type CompareInput, type CompareOutput, type Deal, type ExtraAsk, type ExtraReplyInput, type FetchLike, type PriceChoice, type ReadInput, type ReadOutput, type ReplyReading, type RouteOptions, type WriteInput, type WriteOutput,
 } from "@/lib/engine";
 import { localLink, ownLink, type AiPrefs } from "./prefs";
 
 export type AiProblem = "off" | "leak" | "user_cap" | "no_links" | "unauthorized" | "unavailable" | "unusable";
-type Result<T> = { ok: true; value: T; by: string } | { ok: false; reason: AiProblem };
+export type AiResult<T> = { ok: true; value: T; by: string } | { ok: false; reason: AiProblem };
 
-const browserState = createRouterState();
-const browserFetch: FetchLike = (url, init) => fetch(url, init);
+const browserFetch = (timeoutMs: number): FetchLike => (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 
 /** Sends one step to the free chain, the user's own key or a local model, as chosen in Settings. Never throws. */
-async function ask<T>(task: "read" | "write", input: ReadInput | WriteInput, request: AiRequestText, parse: NonNullable<RouteOptions<T>["parse"]>, prefs: AiPrefs): Promise<Result<T>> {
+async function ask<T>(task: "read" | "write" | "compare" | "extra", input: object, request: AiRequestText, parse: NonNullable<RouteOptions<T>["parse"]>, prefs: AiPrefs): Promise<AiResult<T>> {
   if (prefs.mode === "off") return { ok: false, reason: "off" };
   try {
     if (prefs.mode !== "hosted") {
       const link = prefs.mode === "own" ? ownLink(prefs.own) : localLink(prefs.local);
-      const r = await routeAi<T>({ links: [link], fetch: browserFetch, state: browserState, request, parse, timeoutMs: prefs.mode === "local" ? 60_000 : 20_000 });
+      const timeoutMs = prefs.mode === "local" ? 60_000 : 20_000;
+      // a fresh state each time: a key that was refused must not stay blocked once it is fixed
+      const r = await routeAi<T>({ links: [link], fetch: browserFetch(timeoutMs), state: createRouterState(), request, parse, timeoutMs });
       return r.ok ? { ok: true, value: r.output, by: r.link.label } : { ok: false, reason: r.reason === "no_links" ? "no_links" : "unavailable" };
     }
     const res = await fetch("/api/ai/negotiate", {
@@ -35,7 +36,7 @@ async function ask<T>(task: "read" | "write", input: ReadInput | WriteInput, req
   }
 }
 
-export async function readReply(text: string, people: string[], items: ReadInput["items"], prefs: AiPrefs): Promise<Result<ReplyReading>> {
+export async function readReply(text: string, people: string[], items: ReadInput["items"], prefs: AiPrefs): Promise<AiResult<ReplyReading>> {
   const h = hideForReply(text, people);
   if (h.leaks.length) return { ok: false, reason: "leak" };
   const input: ReadInput = { message: h.text, items };
@@ -43,24 +44,65 @@ export async function readReply(text: string, people: string[], items: ReadInput
   return r.ok ? { ...r, value: checkReading(text, items, r.value, h.state) } : r;
 }
 
-/** Writes the reply with its gaps still open. One that breaks the rules is asked for once more, then refused. */
-export async function writeReply(raw: WriteInput, people: string[], prefs: AiPrefs): Promise<Result<string>> {
-  const said = hideForReply(raw.message, people);
-  // the names of extra work come from the client's words, and the tweak is typed by the user: both can hold a name or a number
-  const hide = (t: string) => hideForReply(t, people, said.state);
-  const tweak = raw.tweak ? hide(raw.tweak) : undefined;
-  const extras = raw.extras.map(hide);
-  if ([said, ...(tweak ? [tweak] : []), ...extras].some((h) => h.leaks.length)) return { ok: false, reason: "leak" };
-  const input: WriteInput = { ...raw, message: said.text, extras: extras.map((x) => x.text), tweak: tweak?.text };
+/** Finds the work in the client's message and holds it against the deal. Quotes the client never wrote are dropped. */
+export async function compareWork(text: string, people: string[], deal: Deal, kinds: PriceChoice[], prefs: AiPrefs): Promise<AiResult<ExtraAsk[]>> {
+  const h = hideForReply(text, people);
+  const leaks = [h.leaks.length > 0];
+  const hide = (t: string) => {
+    const r = hideForReply(t, people, h.state);
+    leaks.push(r.leaks.length > 0);
+    return r.text;
+  };
+  const input: CompareInput = {
+    message: h.text,
+    agreed: deal.items.slice(0, 60).map((x) => ({ id: x.id, label: hide(x.label), ...(x.said ? { said: hide(x.said) } : {}) })),
+    leftOut: deal.leftOut.slice(0, 40).map((x) => ({ id: x.id, label: hide(x.label) })),
+    kinds,
+  };
+  if (leaks.includes(true)) return { ok: false, reason: "leak" };
+  const r = await ask<CompareOutput>("compare", input, buildCompareRequest(input), parseCompare, prefs);
+  return r.ok ? { ...r, value: checkCompare(text, deal, kinds, r.value, h.state) } : r;
+}
+
+/** Asks for a reply with its gaps still open. One that breaks the rules is asked for once more, then refused. */
+async function writeChecked<I extends { tweak?: string; previous?: string }>(task: "write" | "extra", input: I, build: (i: I) => AiRequestText, problem: (message: string) => string | null, prefs: AiPrefs): Promise<AiResult<string>> {
   let next = input;
   for (let i = 0; i < 2; i++) {
-    const r = await ask<WriteOutput>("write", next, buildWriteRequest(next), parseWrite, prefs);
+    const r = await ask<WriteOutput>(task, next, build(next), parseWrite, prefs);
     if (!r.ok) return r;
-    const wrong = replyProblem(r.value.message, input.approach, input.gaps);
+    const wrong = problem(r.value.message);
     if (!wrong) return { ...r, value: r.value.message };
     // the same request would get the same answer, so say what was wrong with it
     const fix = `It broke a rule: it has ${wrong}. Fix that.`;
     next = { ...input, previous: r.value.message.slice(0, 2000), tweak: input.tweak ? `${input.tweak}. ${fix}`.slice(0, 300) : fix };
   }
   return { ok: false, reason: "unusable" };
+}
+
+/** Hides one reply request. The names of extra work come from the client's words, and the tweak is typed by the user: both can hold a name or a number. */
+function hider(message: string, people: string[]) {
+  const said = hideForReply(message, people);
+  let leak = said.leaks.length > 0;
+  const hide = (t: string) => {
+    const r = hideForReply(t, people, said.state);
+    leak ||= r.leaks.length > 0;
+    return r.text;
+  };
+  return { message: said.text, hide, leaked: () => leak };
+}
+
+export async function writeReply(raw: WriteInput, people: string[], prefs: AiPrefs): Promise<AiResult<string>> {
+  const h = hider(raw.message, people);
+  const input: WriteInput = { ...raw, message: h.message, extras: raw.extras.map(h.hide), tweak: raw.tweak && h.hide(raw.tweak) };
+  if (h.leaked()) return { ok: false, reason: "leak" };
+  return writeChecked("write", input, buildWriteRequest, (m) => replyProblem(m, input.approach, input.gaps), prefs);
+}
+
+export async function writeExtraReply(raw: ExtraReplyInput, people: string[], prefs: AiPrefs): Promise<AiResult<string>> {
+  const h = hider(raw.message, people);
+  // a hidden number is no use in the name of the work, and the AI may not repeat it
+  const names = (xs: string[]) => xs.map((x) => h.hide(x).replace(/\s*\[[A-Z]+_\d+\]/g, "").trim() || "The extra work");
+  const input: ExtraReplyInput = { ...raw, message: h.message, charge: names(raw.charge), time: names(raw.time), free: names(raw.free), included: names(raw.included), tweak: raw.tweak && h.hide(raw.tweak) };
+  if (h.leaked()) return { ok: false, reason: "leak" };
+  return writeChecked("extra", input, buildExtraReplyRequest, (m) => extraReplyProblem(m, input.gaps), prefs);
 }

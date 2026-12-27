@@ -1,4 +1,5 @@
 import { earnings, planTotals, stuckPoints, type Analysis, type EarnProject, type Earnings, type NodeResult, type QuoteSettings } from "@/lib/engine";
+import { agreedExtras } from "@/lib/extras";
 import { quoteFor } from "@/lib/money";
 import type { Project } from "@/lib/projects";
 import { analyseProject } from "@/lib/useAnalysis";
@@ -12,7 +13,7 @@ export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 export function earnProjects(projects: Project[], settings: QuoteSettings, today: Date, analysisById?: Map<string, Analysis>): EarnProject[] {
   return projects.map((p) => {
     const total =
-      p.quote?.acceptedTotal ??
+      (p.quote?.acceptedTotal !== undefined ? p.quote.acceptedTotal + agreedExtras(p) : undefined) ??
       (p.quote?.sentAt ? quoteFor(p, analysisById?.get(p.id) ?? analyseProject(p).analysis, settings, today).total : 0);
     return { id: p.id, name: p.name, clientName: p.clientName, stage: p.stage, total, milestones: p.plan ?? [] };
   });

@@ -5,6 +5,7 @@ import { accountKey } from "@/lib/account";
 import type { StoredAi } from "@/lib/ai/client";
 import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
 import { answersToPaste, type Milestone, type Quote, type QuoteSettings, type Room, type ShareAnswer } from "@/lib/engine";
+import { addDays } from "@/lib/days";
 import { closeHandovers } from "@/lib/handover/client";
 import { closeShareLinks } from "@/lib/share/revoke";
 
@@ -90,6 +91,27 @@ export interface StoredQuote {
   acceptedAt?: string;
 }
 
+/** Work the client asked for after accepting the quote, and what you decided. */
+export interface Extra {
+  id: string;
+  label: string;
+  /** The client's words, when it came from a message. */
+  quote?: string;
+  /** What it was priced as, see the engine's `priceChoices`. */
+  priceId?: string;
+  qty?: number;
+  /** What it costs, or for free work what it would have cost. 0 when it only needs time. */
+  amount: number;
+  /** More days it needs. */
+  days?: number;
+  /** asked: you told the client and wait for a yes. */
+  status: "asked" | "agreed" | "declined" | "free" | "included";
+  at: string;
+  /** Set when the client agrees: the delivery date after it, and the one before. YYYY-MM-DD */
+  newDate?: string;
+  oldDate?: string;
+}
+
 export type ReminderKind = "reminder" | "delivery" | "payment" | "renewal";
 
 export interface Reminder {
@@ -162,6 +184,9 @@ export interface Project {
   /** Folders for what the client owes you (and what you keep). Older projects get the default set. */
   assets?: AssetFolder[];
   quote?: StoredQuote;
+  extras?: Extra[];
+  /** ISO time you last saved an answer about extra work. Older messages are not raised again. */
+  extrasSeenAt?: string;
   /** Payment plan rows. Created when the quote is accepted. */
   plan?: Milestone[];
   reminders?: Reminder[];
@@ -500,6 +525,51 @@ export function setPlan(id: string, plan: Milestone[]) {
   update(id, (p) => {
     const done = plan.length > 0 && plan.every((m) => m.status === "paid");
     return { ...p, plan, stage: done ? "paid" : p.stage === "paid" ? "delivered" : p.stage };
+  });
+}
+
+const extraRow = (extraId: string) => `extra:${extraId}`;
+const isExtraPaid = (p: Project, extraId: string) => p.plan?.some((m) => m.id === extraRow(extraId) && m.status === "paid") ?? false;
+
+/** Records what you decided about work that was not in the deal. `seenAt` is when the messages were read, so one that arrives meanwhile is still raised. */
+export function saveExtras(id: string, extras: Omit<Extra, "id" | "at">[], seenAt: string) {
+  update(id, (p) => ({ ...p, extrasSeenAt: seenAt, extras: [...(p.extras ?? []), ...extras.map((x) => ({ ...x, id: newId(), at: seenAt }))] }));
+}
+
+/** The client said yes: the extra gets a payment of its own, and the date moves if it needs days. What was agreed before stays as it was. */
+export function agreeExtra(id: string, extraId: string, day: string, delivery?: string) {
+  update(id, (p) => {
+    const x = p.extras?.find((e) => e.id === extraId);
+    if (!x || x.status !== "asked") return p;
+    const from = delivery && delivery > day ? delivery : day;
+    const moved = x.days && delivery ? { oldDate: delivery, newDate: addDays(from, x.days) } : {};
+    // what is due on delivery moves with it
+    const plan = (p.plan ?? []).map((m) => (moved.newDate && m.status !== "paid" && m.due === delivery ? { ...m, due: moved.newDate } : m));
+    const due = moved.newDate ?? (delivery && delivery > day ? delivery : day);
+    if (x.amount > 0) plan.push({ id: extraRow(x.id), label: x.label, pct: 0, amount: x.amount, fixed: true, status: "planned", due });
+    return {
+      ...p,
+      plan,
+      stage: p.stage === "paid" && x.amount > 0 ? "delivered" : p.stage,
+      extras: p.extras!.map((e) => (e.id === extraId ? { ...e, ...moved, status: "agreed" } : e)),
+    };
+  });
+}
+
+export function declineExtra(id: string, extraId: string) {
+  update(id, (p) => ({ ...p, extras: p.extras?.map((e) => (e.id === extraId && e.status === "asked" ? { ...e, status: "declined" } : e)) }));
+}
+
+/** Back to waiting for an answer, or gone when there was nothing to wait for. Not once it is paid. */
+export function undoExtra(id: string, extraId: string) {
+  update(id, (p) => {
+    const x = p.extras?.find((e) => e.id === extraId);
+    if (!x || isExtraPaid(p, extraId)) return p;
+    if (x.status !== "agreed" && x.status !== "declined") return { ...p, extras: p.extras!.filter((e) => e.id !== extraId) };
+    // a later extra may have moved the date again: then it stays
+    const back = x.newDate && !p.extras!.some((e) => e.id !== x.id && e.status === "agreed" && (e.newDate ?? "") > x.newDate!);
+    const plan = p.plan?.filter((m) => m.id !== extraRow(extraId)).map((m) => (back && m.status !== "paid" && m.due === x.newDate ? { ...m, due: x.oldDate } : m));
+    return { ...p, plan, extras: p.extras!.map((e) => (e.id === extraId ? { ...e, status: "asked", newDate: undefined, oldDate: undefined } : e)) };
   });
 }
 

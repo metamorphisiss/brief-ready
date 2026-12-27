@@ -1,55 +1,32 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { aiDestination } from "@/components/project/AiBar";
-import { Button, buttonClasses } from "@/components/ui/Button";
-import { MonoLabel } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { CopyIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { readReply, writeReply, type AiProblem } from "@/lib/ai/negotiate";
 import { useAiPrefs } from "@/lib/ai/prefs";
-import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import {
-  askedPrice, cutChoices, fillGaps, firstName, hideForReply, looksHinglish, lowestPrice, mailtoLink, parseContact, suggestCuts, suggestDiscount, whatsappLink,
-  type Approach, type Channel, type CutPicks, type Gap, type MessageTone, type ReplyLanguage, type ReplyReading,
+  askedPrice, cutChoices, firstName, hideForReply, looksHinglish, lowestPrice, suggestCuts, suggestDiscount,
+  type Approach, type CutPicks, type Gap, type ReplyLanguage, type ReplyReading,
 } from "@/lib/engine";
 import { inr } from "@/lib/money";
 import { cutNames, cutOffer, discountOffer, firstCalmDay, replySince } from "@/lib/negotiate";
 import { readyReply } from "@/lib/negotiateMessage";
-import { setPrefs, usePrefs } from "@/lib/prefs";
-import { logDraft, offerPrice, setQuote, undoOffer, type LockedQuote, type Project } from "@/lib/projects";
+import { usePrefs } from "@/lib/prefs";
+import { offerPrice, setQuote, undoOffer, type LockedQuote, type Project } from "@/lib/projects";
+import { AiHelp, field, ReplyBox, Step } from "./ReplyBox";
 import { RoomField } from "./RoomField";
 
-const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[0.9375rem]";
 const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-
-const PROBLEM: Record<AiProblem, string> = {
-  off: "AI is off in Settings.",
-  leak: "Nothing was sent, because a name or contact could still be seen after hiding.",
-  user_cap: "You have used today's free AI help.",
-  no_links: "No AI is set up yet.",
-  unauthorized: "Please sign in again to use AI.",
-  unavailable: "The AI is busy right now.",
-  unusable: "The AI's reply had a price of its own in it, so it was thrown away.",
-};
 
 const APPROACHES: { id: Approach; title: string; body: string }[] = [
   { id: "cut", title: "Cut something", body: "Less work for less money." },
   { id: "discount", title: "Small discount", body: "Same work, slightly lower price." },
   { id: "hold", title: "Hold the price", body: "Explain what it covers." },
 ];
-
-function Step({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 border-t border-line pt-5 first:border-0 first:pt-0">
-      <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
-      {children}
-    </section>
-  );
-}
 
 /** Helps answer "thoda kam karo na". AI reads and writes; the prices are worked out here, and you choose and send. Mount it only while it is open. */
 export function NegotiateSheet({ project, locked, onClose }: { project: Project; locked: LockedQuote; onClose: () => void }) {
@@ -62,17 +39,14 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
   const [said, setSaid] = useState(() => replySince(project));
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const [reading, setReading] = useState<{ of: string; value: ReplyReading; by: string } | null>(null);
-  const [busy, setBusy] = useState<"read" | "write" | null>(null);
-  const [problem, setProblem] = useState<{ step: "read" | "write"; reason: AiProblem } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<AiProblem | null>(null);
   const [chosen, setChosen] = useState<Approach | null>(null);
   const [ownPicks, setOwnPicks] = useState<CutPicks | null>(null);
   const [ownOffer, setOwnOffer] = useState<string | null>(null);
   const calm = firstCalmDay(locked.settings.rushThresholdDays, now);
   const [newDate, setNewDate] = useState(calm);
   const [ownLanguage, setLanguage] = useState<ReplyLanguage | null>(null);
-  const [tweak, setTweak] = useState("");
-  const [written, setWritten] = useState<{ key: string; text: string } | null>(null);
-  const [edited, setEdited] = useState<{ base: string; text: string } | null>(null);
 
   const people = useMemo(() => [project.clientName, prefs.myName, ...Object.keys(project.roles)], [project.clientName, prefs.myName, project.roles]);
   // a reading only counts for the message it was made from
@@ -113,54 +87,21 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
   };
   const gaps = Object.keys(values) as Gap[];
   const input = { approach, removed, extras: extras.map((x) => x.what), gaps, tone: prefs.tone, language, channel: prefs.channel };
-  const key = JSON.stringify(input);
-  const draft = written?.key === key ? written.text : readyReply(input);
-  const base = fillGaps(draft, values);
-  const text = edited?.base === base ? edited.text : base;
-  const subject = `About the quote for ${project.name}`;
-
-  const to = parseContact(project.contact);
-  const wa = prefs.channel === "whatsapp" ? whatsappLink(to.phone, text) : null;
-  const mail = prefs.channel === "email" ? mailtoLink(to.email, subject, text) : null;
+  const covers = locked.quote.lines.filter((l) => l.id !== "features.core").map((l) => (l.id === "pages" ? "Pages" : l.label));
   const sentText = hideForReply(said, people).text;
 
   async function understand() {
-    setBusy("read");
+    setBusy(true);
     setProblem(null);
     const items = locked.quote.lines.map((l) => ({ id: l.id, label: l.id === "pages" ? "Pages" : l.label }));
     if (locked.quote.extras) items.push({ id: "extras", label: "Extra rounds of changes" });
     if (locked.quote.rush) items.push({ id: "rush", label: "Fast delivery" });
     const r = await readReply(said, people, items, ai);
-    setBusy(null);
-    if (!r.ok) return setProblem({ step: "read", reason: r.reason });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.reason);
     setReading({ of: said, value: r.value, by: r.by });
     setChosen(null);
     setOwnPicks(null);
-  }
-
-  async function write(how?: string) {
-    setBusy("write");
-    setProblem(null);
-    // put the gaps back into what is on screen, so changes made by hand survive; a number typed by hand cannot be sent
-    let previous = text;
-    for (const g of gaps) previous = previous.split(values[g]!).join(`[${g}]`);
-    if (/\d/.test(previous)) previous = draft;
-    const covers = locked.quote.lines.filter((l) => l.id !== "features.core").map((l) => (l.id === "pages" ? "Pages" : l.label));
-    const r = await writeReply({ ...input, covers, message: said, ...(how ? { tweak: how, previous } : {}) }, people, ai);
-    setBusy(null);
-    if (!r.ok) return setProblem({ step: "write", reason: r.reason });
-    setWritten({ key, text: r.value });
-    setEdited(null);
-    setTweak("");
-  }
-
-  const log = () => logDraft(project.id, { topic: "Payment", channel: prefs.channel, text });
-
-  async function copy(): Promise<boolean> {
-    const ok = await copyText(prefs.channel === "email" ? `Subject: ${subject}\n\n${text}` : text);
-    if (ok) log();
-    toast(ok ? "Reply copied" : "Could not copy. Select the text and copy it yourself.");
-    return ok;
   }
 
   function useThisPrice() {
@@ -169,14 +110,6 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
     toast(`The quote is now ${inr(next.quote.total)}.`);
     onClose();
   }
-
-  const help = (step: "read" | "write") =>
-    problem?.step === step ? (
-      <p role="status" className="rounded-btn border border-watermelon p-3 text-[0.9375rem]">
-        {PROBLEM[problem.reason]} {step === "read" ? "You can still choose an option below yourself." : "The reply below still works."}{" "}
-        {["off", "no_links", "user_cap"].includes(problem.reason) ? <Link href="/settings" className="font-semibold underline underline-offset-4">AI settings</Link> : null}
-      </p>
-    ) : null;
 
   return (
     <Dialog open onClose={onClose} title="Client wants it cheaper" wide>
@@ -189,7 +122,7 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
               Their price, if they gave one (₹)
               <input type="number" min={0} value={typedPrice ?? guess ?? ""} onChange={(e) => { setTypedPrice(e.target.value); setOwnPicks(null); setOwnOffer(null); }} className={field} />
             </label>
-            {ai.mode === "off" ? null : <Button variant="dark" disabled={!said.trim() || busy !== null} onClick={understand}>{busy === "read" ? "Reading…" : "Read it with AI"}</Button>}
+            {ai.mode === "off" ? null : <Button variant="dark" disabled={!said.trim() || busy} onClick={understand}>{busy ? "Reading…" : "Read it with AI"}</Button>}
           </div>
           {said.trim() && ai.mode !== "off" ? (
             <details className="text-[0.875rem] text-mute">
@@ -198,7 +131,7 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
               <p className="mt-2">Plus the names of the items in your quote, and any change you ask for. Your prices and your room to negotiate are never sent. It goes to {aiDestination(ai)}.</p>
             </details>
           ) : null}
-          {help("read")}
+          <AiHelp reason={problem} instead="You can still choose an option below yourself." />
           {read ? (
             <div role="status" className="flex flex-col gap-2 rounded-btn bg-lavender p-4 text-[0.9375rem]">
               <p>
@@ -283,40 +216,8 @@ export function NegotiateSheet({ project, locked, onClose }: { project: Project;
 
         {ready ? (
           <Step title="3. Your reply">
-            <div className="flex flex-wrap items-center gap-2">
-              <select aria-label="Language" value={language} onChange={(e) => setLanguage(e.target.value as ReplyLanguage)} className={field}>
-                <option value="english">English</option>
-                <option value="hinglish">Hinglish</option>
-              </select>
-              <select aria-label="Tone" value={prefs.tone} onChange={(e) => setPrefs({ tone: e.target.value as MessageTone })} className={field}>
-                <option value="friendly">Friendly</option>
-                <option value="neutral">Neutral</option>
-                <option value="formal">Formal</option>
-              </select>
-              <select aria-label="Channel" value={prefs.channel} onChange={(e) => setPrefs({ channel: e.target.value as Channel })} className={field}>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="email">Email</option>
-                <option value="slack">Slack</option>
-              </select>
-              {ai.mode === "off" ? null : <Button variant="dark" disabled={busy !== null} onClick={() => write()}>{busy === "write" ? "Writing…" : "Write it with AI"}</Button>}
-            </div>
-            {help("write")}
-            <MonoLabel>{text !== base ? "Your version" : written?.key === key ? "Written by AI, prices by the app" : "Ready-made reply"}</MonoLabel>
-            <textarea aria-label="Your reply" value={text} onChange={(e) => setEdited({ base, text: e.target.value })} rows={Math.min(12, text.split("\n").length + 3)}
-              className="w-full resize-y rounded-btn border border-ink/25 bg-white/70 p-4 text-[1rem] leading-relaxed" />
-            {ai.mode === "off" ? null : (
-              <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (tweak.trim() && !busy) void write(tweak.trim()); }}>
-                {["Softer", "Shorter", "Firmer"].map((t) => <Button key={t} variant="outline" size="sm" disabled={busy !== null} onClick={() => write(t.toLowerCase())}>{t}</Button>)}
-                <input aria-label="Tell the AI what to change" placeholder="Or say what to change" maxLength={200} value={tweak} onChange={(e) => setTweak(e.target.value)} className={field + " min-w-0 flex-1"} />
-                <Button type="submit" variant="outline" size="sm" disabled={!tweak.trim() || busy !== null}>Change it</Button>
-              </form>
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="dark" onClick={() => void copy()}><CopyIcon width={16} height={16} />Copy reply</Button>
-              {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" onClick={log} className={buttonClasses("outline")}>Open in WhatsApp</a> : null}
-              {mail ? <a href={mail.href} onClick={log} className={buttonClasses("outline")}>Open in email</a> : null}
-            </div>
-            <p className="text-[0.875rem] text-mute">Nothing is sent for you.</p>
+            <ReplyBox project={project} topic="Payment" subject={`About the quote for ${project.name}`} about={JSON.stringify(input)} readyMade={readyReply(input)} values={values}
+              language={language} onLanguage={setLanguage} write={(change) => writeReply({ ...input, ...change, covers, message: said }, people, ai)} />
           </Step>
         ) : null}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ExtraStrip } from "@/components/extras/ExtraSheet";
 import { NegotiateStrip } from "@/components/negotiate/NegotiateSheet";
 import { QuoteLines } from "@/components/project/QuoteLines";
 import { QuoteMessages } from "@/components/project/QuoteMessages";
@@ -13,6 +14,7 @@ import { useToast } from "@/components/ui/Toast";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { defaultPlan, looksLikePushback, milestoneState, planTotals, priceMilestones, quoteToText, stuckPoints, type Analysis, type Milestone, type PayStatus } from "@/lib/engine";
+import { agreedExtras } from "@/lib/extras";
 import { inr, liveQuoteFor, lockQuote, namedPages } from "@/lib/money";
 import { replySince } from "@/lib/negotiate";
 import { usePrefs } from "@/lib/prefs";
@@ -83,7 +85,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span className="flex flex-wrap items-center gap-3">
           <MonoLabel>Quote and payment plan</MonoLabel>
-          <span className="font-display text-[1.375rem] font-bold tracking-tight">{inr(accepted ? project.quote!.acceptedTotal! : q.total)}</span>
+          <span className="font-display text-[1.375rem] font-bold tracking-tight">{inr(accepted ? project.quote!.acceptedTotal! + agreedExtras(project) : q.total)}</span>
           <span className={cn("rounded-chip px-2.5 py-1 text-[0.875rem] font-semibold", risk.cls)} title={q.risk.blockers.length ? `Still open: ${q.risk.blockers.join(", ")}` : "Everything is settled"}>
             {risk.label}
           </span>
@@ -93,6 +95,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
       </button>
 
       {sentAt && locked ? <NegotiateStrip project={project} locked={locked} nudge={nudge} /> : null}
+      {accepted ? <ExtraStrip project={project} analysis={analysis} /> : null}
 
       {open ? (
         <div className="flex flex-col gap-5">
@@ -148,7 +151,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
                   return (
                     <li key={m.id} className={cn("grid items-end gap-3 rounded-btn border p-3 @sm:grid-cols-2 @3xl:grid-cols-[1.2fr_5rem_6.875rem_9.375rem_8.125rem_auto]", st === "overdue" ? "border-watermelon bg-white/50" : "border-line bg-white/60")}>
                       <label className="flex flex-col gap-1 text-[0.875rem] text-mute">Row<input value={m.label} onChange={(e) => patchRow(m.id, { label: e.target.value })} className={cn(field, "text-ink")} /></label>
-                      <label className="flex flex-col gap-1 text-[0.875rem] text-mute">%<input type="number" min={0} max={100} value={m.pct} onChange={(e) => patchRow(m.id, { pct: num(e.target.value) })} className={cn(field, "text-ink")} /></label>
+                      {m.fixed ? <p className="pb-2.5 text-[0.9375rem] font-semibold">Extra</p> : <label className="flex flex-col gap-1 text-[0.875rem] text-mute">%<input type="number" min={0} max={100} value={m.pct} onChange={(e) => patchRow(m.id, { pct: num(e.target.value) })} className={cn(field, "text-ink")} /></label>}
                       <p className="pb-2.5 text-[1.125rem] font-semibold">{inr(m.amount)}</p>
                       <label className="flex flex-col gap-1 text-[0.875rem] text-mute">Due<input type="date" value={m.due ?? ""} onChange={(e) => patchRow(m.id, { due: e.target.value || undefined })} className={cn(field, "text-ink")} /></label>
                       <label className="flex flex-col gap-1 text-[0.875rem] text-mute">
@@ -165,7 +168,8 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
                       </label>
                       <span className="flex items-center gap-2 pb-1.5">
                         <span className={cn("rounded-chip px-2 py-1 text-[0.875rem] font-semibold", st === "overdue" ? "bg-watermelon text-ink" : st === "paid" ? "bg-lavender text-ink" : "bg-ink/10")}>{st === "overdue" ? "Overdue" : st[0].toUpperCase() + st.slice(1)}</span>
-                        <button type="button" aria-label={`Remove ${m.label}`} onClick={() => savePlan(plan.filter((x) => x.id !== m.id))} className="min-h-9 px-2 text-[0.875rem] font-semibold text-mute underline underline-offset-4 hover:text-ink">Remove</button>
+                        {/* an extra is undone where it was agreed, so the price and the payments never disagree */}
+                        {m.fixed ? null : <button type="button" aria-label={`Remove ${m.label}`} onClick={() => savePlan(plan.filter((x) => x.id !== m.id))} className="min-h-9 px-2 text-[0.875rem] font-semibold text-mute underline underline-offset-4 hover:text-ink">Remove</button>}
                       </span>
                     </li>
                   );

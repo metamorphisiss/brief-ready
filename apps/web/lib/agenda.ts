@@ -1,3 +1,4 @@
+import { deliveryDate } from "@/lib/extras";
 import { analyse, topicCounts, type Analysis } from "@/lib/engine";
 import type { Project } from "@/lib/projects";
 import { inr } from "@/lib/money";
@@ -38,9 +39,9 @@ export function eventsFor(p: Project, a: Analysis, today: Date): AgendaEvent[] {
   const t = isoDay(today);
   const who = first(p.clientName || p.name);
 
-  const dl = a.evaluation.byId["deadline.date"];
-  if (dl?.state === "confirmed" && dl.value && /^\d{4}-\d{2}-\d{2}$/.test(dl.value)) {
-    out.push({ id: `${p.id}:submit`, projectId: p.id, projectName: p.name, clientName: p.clientName, date: dl.value, kind: "submit", label: `${who}'s submit`, overdue: dl.value < t && p.stage !== "delivered" && p.stage !== "paid" });
+  const delivery = deliveryDate(p, a);
+  if (delivery) {
+    out.push({ id: `${p.id}:submit`, projectId: p.id, projectName: p.name, clientName: p.clientName, date: delivery, kind: "submit", label: `${who}'s submit`, overdue: delivery < t && p.stage !== "delivered" && p.stage !== "paid" });
   }
 
   const drafts = (p.drafts ?? []).filter((d) => Boolean(d.sentAt));

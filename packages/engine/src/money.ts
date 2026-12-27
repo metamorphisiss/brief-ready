@@ -196,6 +196,8 @@ export interface Milestone {
   /** Share of the total, 0 to 100. */
   pct: number;
   amount: number;
+  /** Extra work agreed later: its amount is its own, not a share of the quote. */
+  fixed?: boolean;
   /** YYYY-MM-DD */
   due?: string;
   status: PayStatus;
@@ -205,11 +207,13 @@ export interface Milestone {
   remindedAt?: string;
 }
 
-/** Amounts follow the percentages; the last row takes the rounding so the rows always add up to the total. */
+/** Amounts follow the percentages; the last row takes the rounding so the rows always add up to the total. Fixed rows are left alone. */
 export function priceMilestones(total: number, ms: Milestone[]): Milestone[] {
   let used = 0;
+  const last = ms.findLastIndex((m) => !m.fixed);
   return ms.map((m, i) => {
-    const amount = i === ms.length - 1 ? total - used : round((total * m.pct) / 100);
+    if (m.fixed) return m;
+    const amount = i === last ? total - used : round((total * m.pct) / 100);
     used += amount;
     return { ...m, amount };
   });
@@ -240,7 +244,7 @@ export interface PlanTotals {
 }
 
 export function planTotals(ms: Milestone[], today: string): PlanTotals {
-  const t: PlanTotals = { total: 0, paid: 0, outstanding: 0, overdue: 0, balanced: Math.abs(ms.reduce((a, m) => a + m.pct, 0) - 100) < 0.01 };
+  const t: PlanTotals = { total: 0, paid: 0, outstanding: 0, overdue: 0, balanced: Math.abs(ms.reduce((a, m) => a + (m.fixed ? 0 : m.pct), 0) - 100) < 0.01 };
   for (const m of ms) {
     t.total += m.amount;
     const st = milestoneState(m, today);

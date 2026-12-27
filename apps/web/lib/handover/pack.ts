@@ -1,4 +1,5 @@
-import { buildBrief, planTotals, TBC, type Analysis } from "@/lib/engine";
+import { buildBrief, PAGE, planTotals, ROUND, TBC, type Analysis } from "@/lib/engine";
+import { agreedExtras, notInDeal, settled } from "@/lib/extras";
 import { HOSTING_ROWS, hostingStatus, RENEWALS } from "@/lib/hosting";
 import { isUpiId } from "@/lib/paymentReminder";
 import type { Handover, Project } from "@/lib/projects";
@@ -70,10 +71,16 @@ const ELSEWHERE = new Set(["budget.amount"]);
 
 function agreedPart(p: Project, a: Analysis): Pack["agreed"] {
   const lines: { label: string; text: string }[] = [];
-  const rounds = p.quote?.acceptedTotal !== undefined ? p.quote.locked?.rounds : undefined;
+  const extras = p.extras ?? [];
+  const more = (kind: string) => extras.filter((x) => settled(x) && x.priceId === kind).reduce((t, x) => t + (x.qty ?? 1), 0);
+  const agreedRounds = p.quote?.acceptedTotal !== undefined ? p.quote.locked?.rounds : undefined;
+  const rounds = agreedRounds === undefined ? undefined : agreedRounds + more(ROUND);
   const cut = new Set((p.quote?.acceptedTotal !== undefined ? (p.quote.locked?.cut ?? []) : []).map((c) => c.id));
-  if (cut.has("pages")) for (const id of ["pages.count", "pages.list"]) cut.add(id);
-  if (cut.has("rush")) cut.add("deadline.date");
+  // asked for later: listed as an extra if it was settled, and left off if it was not
+  for (const id of notInDeal(p)) cut.add(id);
+  const pagesMoved = cut.has("pages") || extras.some((x) => x.priceId === PAGE);
+  if (pagesMoved) for (const id of ["pages.count", "pages.list"]) cut.add(id);
+  if (cut.has("rush") || extras.some((x) => x.status === "agreed" && x.newDate)) cut.add("deadline.date");
   for (const s of buildBrief(a, { projectName: p.name }, p.overrides).sections) {
     if (["summary", "hosting", "responsibilities", "open"].includes(s.id)) continue;
     if (s.override !== undefined) {
@@ -90,11 +97,12 @@ function agreedPart(p: Project, a: Analysis): Pack["agreed"] {
       lines.push({ label: l.label, text: l.items ? l.items.map(quoted).join("\n") : l.text === l.quote ? quoted(l.text) : l.text });
     }
   }
-  const pages = cut.has("pages") ? p.quote?.locked?.quote.lines.find((l) => l.id === "pages")?.label : undefined;
+  const pages = pagesMoved ? p.quote?.locked?.quote.lines.find((l) => l.id === "pages")?.label : undefined;
   if (pages) lines.push({ label: "Pages", text: `${pages} in the price` });
   if (rounds !== undefined) lines.push({ label: "Rounds of changes", text: `${rounds} included in the price` });
+  for (const x of extras) if (settled(x) && x.priceId !== ROUND) lines.push({ label: "Added later", text: x.status === "free" ? `${x.label}, at no extra charge` : x.label });
   return {
-    price: p.quote?.acceptedTotal,
+    price: p.quote?.acceptedTotal === undefined ? undefined : p.quote.acceptedTotal + agreedExtras(p),
     acceptedOn: p.quote?.acceptedAt ? dayOf(p.quote.acceptedAt) : undefined,
     lines: lines
       .filter((l) => l.text.trim())

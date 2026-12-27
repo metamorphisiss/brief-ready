@@ -92,3 +92,13 @@ The whole app uses the landing page's scheme: deep teal ground, cream text, brig
 - **A new price keeps the old one** (`quote.offers`). Work that was cut (`locked.cut`) is left off the to-do list and the handover page, although the client's messages still mention it.
 - **Order:** Groq large model first, because it also writes. The brief check keeps small first. Both share one daily allowance, now 30 per person.
 - **Measured on 27 Dec 2026, made-up messages only:** after one round of fixes the two Groq models read 21 of 22 correctly. Half of those were messages used for the fixes, so expect less on real chats.
+
+## Quote negotiator, part 2: work outside the deal
+
+- **The AI compares, you decide.** It holds the client's message against the accepted quote and marks each request new, included or not sure. A quote the client never wrote is dropped, and "included" must point at something in the deal. Page and round counts are compared by code, because the AI never sees a number.
+- **"Not sure" has no default answer.** You choose: charge, more time, free this once, or already included.
+- **Prices come from the rates in the accepted quote.** Work those rates cannot price, such as a logo, is typed by you.
+- **Nothing changes until the client says yes.** Then the extra gets a payment row with an amount of its own (`Milestone.fixed`), so payments already made never move, and the delivery date moves if it needs days.
+- **Free extras are added up.** Only you see the total, unless you tick the box to mention it.
+- **Without AI**, the rules flag new features and higher page counts, and you can add requests by hand. They miss unusual wording.
+- **Measured on 27 Dec 2026, 18 made-up messages:** Groq small 18 of 18, large 15 of 18, so comparing tries small first. The rules were adjusted on some of these same messages, so expect less on real chats.

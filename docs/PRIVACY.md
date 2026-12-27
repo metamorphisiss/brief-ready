@@ -10,6 +10,7 @@ Names inside a message are found with a list of common first names, wording such
 
 Sent: the masked messages (who spoke: client, me or unknown) and a list of the points still open.
 For a price reply: the client's message with every number hidden, the names of the items in your quote, the option you picked, the current draft and any change you ask for.
+For extra work after the deal: the client's message, the list of what was agreed with the client's words for it, and what you decided about each request. Names and every number are hidden in all of it.
 Never sent to an AI provider: your prices, your room to negotiate, your name, the client's name, contact details, exact amounts and dates, your original paste.
 
 ## Who can receive masked text

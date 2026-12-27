@@ -1,8 +1,8 @@
 import { applyCuts, applyDiscount, clean, type CutPicks, type PricedDeal, type ReplyLanguage } from "@/lib/engine";
 import { iso } from "@/lib/earnings";
-import type { LockedQuote, Project } from "@/lib/projects";
+import type { LockedQuote, Project, StoredPaste } from "@/lib/projects";
 
-const WORDS: Record<ReplyLanguage, string[]> = {
+export const COUNT_WORDS: Record<ReplyLanguage, string[]> = {
   english: ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
   hinglish: ["", "ek", "do", "teen", "chaar", "paanch", "chhe", "saat", "aath", "nau", "dus"],
 };
@@ -12,7 +12,7 @@ export function cutNames(d: PricedDeal, picks: CutPicks, language: ReplyLanguage
   const out = d.quote.lines.flatMap((l) => {
     const n = picks[l.id] ?? 0;
     if (!n) return [];
-    return [l.id === "pages" ? `${WORDS[language][n] ?? (language === "hinglish" ? "kuch" : "some")} ${n === 1 ? "page" : "pages"}` : l.label];
+    return [l.id === "pages" ? `${COUNT_WORDS[language][n] ?? (language === "hinglish" ? "kuch" : "some")} ${n === 1 ? "page" : "pages"}` : l.label];
   });
   return picks.extras ? [...out, language === "hinglish" ? "extra rounds of changes" : "the extra rounds of changes"] : out;
 }
@@ -34,10 +34,15 @@ export function firstCalmDay(thresholdDays: number, today: Date): string {
   return iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + thresholdDays));
 }
 
+/** The client's side of one paste, without your own lines. */
+export function clientTextOf(p: Project, paste: StoredPaste): string {
+  const { messages } = clean(paste.text, { sourceType: paste.sourceType, roles: p.roles, restore: paste.restore });
+  return messages.filter((m) => m.role !== "me").map((m) => m.text).join("\n").trim();
+}
+
 /** What the client wrote since the quote went out, without your own lines. Empty when they have not answered. */
 export function replySince(p: Project): string {
   const last = p.pastes.at(-1);
   if (!last || !p.quote?.sentAt || last.at < p.quote.sentAt) return "";
-  const { messages } = clean(last.text, { sourceType: last.sourceType, roles: p.roles, restore: last.restore });
-  return messages.filter((m) => m.role !== "me").map((m) => m.text).join("\n").trim();
+  return clientTextOf(p, last);
 }

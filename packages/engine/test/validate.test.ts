@@ -138,6 +138,41 @@ describe("the quote gate", () => {
     const out = applyAiResults(a.original, a.clean.messages, a.evaluation, ai([]), new MaskState());
     expect(out.evaluation.readiness.settled).toBe(a.evaluation.readiness.settled);
   });
+  it("confirms a child node even when it appears before its parent in AI results", () => {
+    const text = "We need a custom ordering flow. People should be able to pay by UPI or cards.";
+    const a = analyse(text, { now: NOW, projectType: "ecommerce" });
+    // Force both parent and child open so the AI settles both in this call.
+    const parent = { ...a.evaluation.byId["ecom.checkout"], state: "missing" as const, note: undefined };
+    const child = { ...a.evaluation.byId["ecom.checkout.payment_method"], state: "missing" as const, note: undefined };
+    const nodes = a.evaluation.nodes.map((n) => (n.id === parent.id ? parent : n.id === child.id ? child : n));
+    const evaluation = { ...a.evaluation, nodes, byId: Object.fromEntries(nodes.map((n) => [n.id, n])) };
+
+    const childRes = { nodeId: child.id, mentioned: true, ruledOut: false, quote: "pay by UPI or cards", value: null };
+    const parentRes = { nodeId: parent.id, mentioned: true, ruledOut: false, quote: "custom ordering flow", value: null };
+
+    const childFirst = applyAiResults(a.original, a.clean.messages, evaluation, ai([childRes, parentRes]), new MaskState());
+    const parentFirst = applyAiResults(a.original, a.clean.messages, evaluation, ai([parentRes, childRes]), new MaskState());
+
+    expect(childFirst.evaluation.byId[parent.id].state).toBe("confirmed");
+    expect(childFirst.evaluation.byId[child.id].state).toBe("confirmed");
+    expect(childFirst.evaluation.byId[child.id].state).toBe(parentFirst.evaluation.byId[child.id].state);
+  });
+  it("keeps a child node unclear when its parent remains open, with no accepted note", () => {
+    const text = "People should be able to pay by UPI or cards.";
+    const a = analyse(text, { now: NOW, projectType: "ecommerce" });
+    const parent = { ...a.evaluation.byId["ecom.checkout"], state: "missing" as const, note: undefined };
+    const child = { ...a.evaluation.byId["ecom.checkout.payment_method"], state: "missing" as const, note: undefined };
+    const nodes = a.evaluation.nodes.map((n) => (n.id === parent.id ? parent : n.id === child.id ? child : n));
+    const evaluation = { ...a.evaluation, nodes, byId: Object.fromEntries(nodes.map((n) => [n.id, n])) };
+
+    const out = applyAiResults(a.original, a.clean.messages, evaluation, ai([
+      { nodeId: child.id, mentioned: true, ruledOut: false, quote: "pay by UPI or cards", value: null },
+    ]), new MaskState());
+
+    expect(out.evaluation.byId[child.id].state).toBe("unclear");
+    expect(out.evaluation.byId[child.id].note).toBe(`Waiting on "${parent.label}".`);
+    expect(out.notes.some((n) => n.nodeId === child.id && n.kind === "accepted")).toBe(false);
+  });
 });
 
 describe("locateQuote", () => {

@@ -10,7 +10,7 @@ export interface ReadyReply {
   channel: Channel;
 }
 
-const joined = (xs: string[], and: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
+export const joined = (xs: string[], and: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
 
 /** The reply to use when the AI is off or cannot answer. Same gaps as the AI's, so the prices are filled in the same way. */
 export function readyReply(i: ReadyReply): string {

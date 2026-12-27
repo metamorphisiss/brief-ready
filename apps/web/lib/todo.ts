@@ -1,4 +1,5 @@
-import type { Analysis } from "@/lib/engine";
+import { ROUND, type Analysis } from "@/lib/engine";
+import { notInDeal, settled } from "@/lib/extras";
 import { DEFAULT_ASSET_FOLDERS, type Project } from "@/lib/projects";
 import { HOSTING_ROWS, hostingStatus } from "@/lib/hosting";
 
@@ -40,6 +41,9 @@ export function tasksFor(p: Project, a: Analysis, includedRevisions: number): Ta
 
   const cut = new Set((p.quote?.locked?.cut ?? []).map((c) => c.id)); // taken out while negotiating
 
+  const extras = p.extras ?? [];
+  const elsewhere = notInDeal(p);
+
   // building: one task per page and feature the client confirmed
   const pages = a.evaluation.byId["pages.list"];
   const names = pages?.state === "confirmed" && pages.value ? pages.value.split(/,|\band\b|&/i).map((s) => s.trim()).filter(Boolean) : [];
@@ -48,14 +52,18 @@ export function tasksFor(p: Project, a: Analysis, includedRevisions: number): Ta
   const agreed = cut.has("pages") ? p.quote?.locked?.quote.lines.find((l) => l.id === "pages")?.label : undefined;
   if (!names.length || agreed) add("building", "pages", agreed ? `Build the ${agreed} you agreed` : "Build the pages", moved);
   for (const n of a.evaluation.nodes) {
-    if (n.component === 2 && n.state === "confirmed" && n.id !== "features.core" && !cut.has(n.id)) add("building", `feature:${n.id}`, `Add: ${n.label.toLowerCase()}`, moved);
+    if (n.component === 2 && n.state === "confirmed" && n.id !== "features.core" && !cut.has(n.id) && !elsewhere.has(n.id)) add("building", `feature:${n.id}`, `Add: ${n.label.toLowerCase()}`, moved);
   }
+  for (const x of extras) if (settled(x) && x.priceId !== ROUND) add("building", `extra:${x.id}`, `Extra: ${x.label}`, moved);
   add("building", "content", "Add the client's text and images", moved);
   add("building", "devices", "Check it on a phone and a laptop", moved);
 
   // revision: as many rounds as the client expects
   const asked = parseInt(a.evaluation.byId["revisions.rounds"]?.value ?? "", 10);
-  const rounds = Math.min(6, Math.max(1, Number.isFinite(asked) ? asked : includedRevisions));
+  // "one more round" would read as one round in all, so with an extra round the deal decides
+  const more = extras.filter((x) => settled(x) && x.priceId === ROUND).reduce((t, x) => t + (x.qty ?? 1), 0);
+  const roundAsked = extras.some((x) => x.priceId === ROUND);
+  const rounds = Math.min(12, Math.max(1, roundAsked ? (p.quote?.locked?.rounds ?? includedRevisions) + more : Math.min(6, Number.isFinite(asked) ? asked : includedRevisions)));
   add("revision", "preview", "Send a preview link to the client", moved);
   for (let i = 1; i <= rounds; i++) add("revision", `round:${i}`, `Revision round ${i}`, moved);
   add("revision", "signoff", "Client signs off", moved);
