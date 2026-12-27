@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckIcon } from "./icons";
 
-type ToastItem = { id: number; message: string };
-type ToastApi = { toast: (message: string) => void };
+type ToastAction = { label: string; run: () => void };
+type ToastItem = { id: number; message: string; action?: ToastAction };
+type ToastApi = { toast: (message: string, action?: ToastAction) => void };
 
 const ToastContext = createContext<ToastApi | null>(null);
 
@@ -14,7 +15,7 @@ export function useToast(): ToastApi {
   return ctx;
 }
 
-/** Slides up, stays 4 s, pauses while hovered. Announced politely to screen readers. */
+/** Slides up, stays 4 s (8 s with a button), pauses while hovered. Announced politely to screen readers. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
@@ -28,20 +29,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const arm = useCallback(
-    (id: number) => {
+    (id: number, ms: number) => {
       timers.current.set(
         id,
-        setTimeout(() => dismiss(id), 4000),
+        setTimeout(() => dismiss(id), ms),
       );
     },
     [dismiss],
   );
 
   const toast = useCallback(
-    (message: string) => {
+    (message: string, action?: ToastAction) => {
       const id = nextId.current++;
-      setItems((list) => [...list, { id, message }]);
-      arm(id);
+      setItems((list) => [...list, { id, message, action }]);
+      arm(id, action ? 8000 : 4000);
     },
     [arm],
   );
@@ -62,13 +63,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               const timer = timers.current.get(t.id);
               if (timer) clearTimeout(timer);
             }}
-            onMouseLeave={() => arm(t.id)}
+            onMouseLeave={() => arm(t.id, t.action ? 8000 : 4000)}
             className="pointer-events-auto flex items-center gap-2.5 rounded-btn bg-ink px-4 py-3 text-[0.9375rem] font-medium text-on-dark shadow-lg animate-[toast-in_240ms_cubic-bezier(.2,.8,.2,1)]"
           >
             <span className="grid size-5 place-items-center rounded-full bg-lavender text-ink [&>svg]:size-3">
               <CheckIcon />
             </span>
             {t.message}
+            {t.action ? (
+              <button type="button" onClick={() => { t.action!.run(); dismiss(t.id); }} className="-my-2 min-h-11 px-2 font-bold underline underline-offset-4">
+                {t.action.label}
+              </button>
+            ) : null}
           </div>
         ))}
       </div>

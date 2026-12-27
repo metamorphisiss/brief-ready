@@ -14,6 +14,33 @@ describe("five questions, first 'no' decides", () => {
     expect(n.state).toBe("ruled_out");
     expect(n.evidence?.quote).toBe("No blog please.");
   });
+  it.each([
+    "I'm not sure if we need a blog.",
+    "Not sure about the blog yet.",
+    "We don't know if we want a blog.",
+    "We haven't decided on a blog.",
+    "Why not add a blog?",
+  ])("undecided is Unclear, neither a yes nor a no: %s", (text) => {
+    const n = state(text, "info.blog");
+    expect([n.state, n.evidence?.quote]).toEqual(["unclear", text]);
+  });
+  it("the 'about' in 'no idea about' is not an About page", () => {
+    expect(state("I have no idea about hosting.", "pages.list").state).toBe("missing");
+    expect(state("Not sure about colours.", "pages.list").state).toBe("missing");
+  });
+  it("a later clear answer settles an undecided point", () => {
+    expect(state("Not sure about the blog yet. Ok, we need a blog.", "info.blog").state).toBe("confirmed");
+    expect(state("Not sure about the blog yet. No blog.", "info.blog").state).toBe("ruled_out");
+  });
+  it("needing something before launch is a requirement, not a refusal", () => {
+    const a = run("We can not launch without online payments.");
+    expect(a.evaluation.byId["info.payment"].state).not.toBe("ruled_out");
+    expect(a.evaluation.byId["deadline.date"].state).not.toBe("ruled_out");
+  });
+  it("an undecided feature is not listed with what the site must do", () => {
+    const n = state("We need a contact form. Not sure if we need a gallery.", "features.core");
+    expect(n.evidences.map((e) => e.quote)).toEqual(["We need a contact form."]);
+  });
   it("3+4. mentioned but vague → Unclear", () => {
     expect(state("We want it live ASAP.", "deadline.date").state).toBe("unclear");
     expect(state("The budget is flexible.", "budget.amount").state).toBe("unclear");

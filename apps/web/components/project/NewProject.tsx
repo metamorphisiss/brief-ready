@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import {
-  clean, detectProjectType, detectSourceType, DEMO_CLIENT, DEMO_FIRST_PASTE, DEMO_ME, DEMO_ROLES,
+  clean, clientSpeaker, detectProjectType, detectSourceType, DEMO_CLIENT, DEMO_FIRST_PASTE, DEMO_ME, DEMO_ROLES,
   type ProjectType, type Role, type SourceType,
 } from "@/lib/engine";
 import { TYPE_LABEL } from "@/lib/labels";
@@ -26,7 +26,7 @@ export function NewProject() {
   const detected: ProjectType = text.trim() ? detectProjectType(text) : "informational";
   const projectType = type === "auto" ? detected : type;
   const sourceType: SourceType = text.trim() ? detectSourceType(text) : "plain";
-  const guessedClient = clean(text, { sourceType }).speakers[0] ?? "";
+  const guessedClient = clientSpeaker(clean(text, { sourceType }).speakers);
 
   function go(r: PreviewResult, demo = false) {
     const clientName = client.trim() || (demo ? DEMO_CLIENT : guessedClient);

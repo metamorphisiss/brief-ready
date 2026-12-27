@@ -2,6 +2,7 @@ import { findAmounts } from "../rules/amounts";
 import { findCounts } from "../rules/counts";
 import { findDates } from "../rules/dates";
 import type { DateOrder, Message, Role } from "../types";
+import { findNames, knownNamesIn } from "./names";
 
 export type TokenType =
   | "PHONE" | "EMAIL" | "URL" | "CARD" | "ACCOUNT" | "ID" | "PERSON" | "ADDRESS"
@@ -19,7 +20,8 @@ export class MaskState {
   readonly tokens: Record<string, TokenEntry> = {};
 
   token(type: TokenType, value: string): string {
-    const key = `${type}\u0000${value.toLowerCase()}`;
+    // quotes are matched exactly, so "Vikram" and "vikram" must each come back as they were typed
+    const key = `${type}\u0000${type === "PERSON" ? value : value.toLowerCase()}`;
     const have = this.byValue.get(key);
     if (have) return have;
     const n = (this.counters.get(type) ?? 0) + 1;
@@ -121,6 +123,8 @@ export interface MaskContext {
   /** Names to hide: speakers and the client name field. */
   names: string[];
   dateOrder?: DateOrder;
+  /** Probable names, hidden only in this exact spelling. */
+  exact?: string[];
   /** Reference date for relative dates. */
   ref?: Date;
 }
@@ -136,7 +140,8 @@ function replaceIdentifiers(text: string, state: MaskState): string {
   return out;
 }
 
-function replaceNames(text: string, state: MaskState, names: string[]): string {
+/** `names` are hidden in any case, `exact` only as spelled. */
+function replaceNames(text: string, state: MaskState, names: string[], exact: string[]): string {
   const all = new Set<string>();
   for (const n of names) {
     const t = n.trim();
@@ -144,14 +149,14 @@ function replaceNames(text: string, state: MaskState, names: string[]): string {
     all.add(t);
     for (const part of t.split(/\s+/)) if (part.length >= 3 && !NAME_STOP.has(part.toLowerCase())) all.add(part);
   }
+  return hide(hide(text, state, [...all], "giu"), state, exact, "gu");
+}
+
+function hide(text: string, state: MaskState, names: string[], flags: string): string {
+  if (!names.length) return text;
   // longest first so "Rohan Mehta" wins over "Rohan"
-  const sorted = [...all].sort((a, b) => b.length - a.length);
-  let out = text;
-  for (const n of sorted) {
-    const re = new RegExp(`(?<![\\p{L}\\p{N}_\\[])${escapeRe(n)}(?![\\p{L}\\p{N}_\\]])`, "giu");
-    out = out.replace(re, (m) => state.token("PERSON", m));
-  }
-  return out;
+  const any = [...names].sort((a, b) => b.length - a.length).map(escapeRe).join("|");
+  return text.replace(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${any})(?![\\p{L}\\p{N}_])`, flags), (m) => state.token("PERSON", m));
 }
 
 function replaceNumbers(text: string, state: MaskState, ctx: MaskContext): string {
@@ -176,9 +181,10 @@ function replaceNumbers(text: string, state: MaskState, ctx: MaskContext): strin
 }
 
 export function maskText(text: string, state: MaskState, ctx: MaskContext): string {
-  const names = [...ctx.names, ...namesFromText(text)];
+  const found = findNames(text);
+  const names = [...ctx.names, ...namesFromText(text), ...found.sure];
   let out = replaceIdentifiers(text, state);
-  out = replaceNames(out, state, names);
+  out = replaceNames(out, state, names, [...(ctx.exact ?? []), ...found.likely]);
   out = replaceNumbers(out, state, ctx);
   return out;
 }
@@ -198,13 +204,14 @@ export interface MaskResult {
 export function maskMessages(messages: Message[], ctx: Omit<MaskContext, "names"> & { names?: string[] }, state = new MaskState()): MaskResult {
   const speakerNames = messages.map((m) => m.speaker);
   const names = [...(ctx.names ?? []), ...speakerNames];
-  // learn names from greetings across the whole paste first, so a later mention is masked too
+  // learn names across the whole paste first, so a later mention is masked too
   const joined = messages.map((m) => m.text).join("\n");
-  const learned = namesFromText(joined);
+  const found = findNames(joined);
+  const learned = [...namesFromText(joined), ...found.sure];
   const out = messages.map((m) => ({
     id: m.id,
     role: m.role,
-    text: maskText(m.text, state, { ...ctx, names: [...names, ...learned], ref: ctx.ref }),
+    text: maskText(m.text, state, { ...ctx, names: [...names, ...learned], exact: found.likely, ref: ctx.ref }),
   }));
   return { messages: out, state };
 }
@@ -212,7 +219,9 @@ export function maskMessages(messages: Message[], ctx: Omit<MaskContext, "names"
 /** Anything that still looks like an identifier. The AI payload must return an empty list. */
 export function findLeftoverIdentifiers(payload: string, names: string[] = []): string[] {
   const left: string[] = [];
-  const scrub = payload.replace(/\[[A-Z]+_\d+\]/g, " ");
+  // the payload is JSON: a written-out "\\n" would otherwise glue itself to the next word
+  const scrub = payload.replace(/\[[A-Z]+_\d+\]/g, " ").replace(/\\[nrt]/g, " ");
+  left.push(...knownNamesIn(scrub));
   for (const d of DETECTORS) {
     d.re.lastIndex = 0;
     let m: RegExpExecArray | null;
@@ -225,7 +234,7 @@ export function findLeftoverIdentifiers(payload: string, names: string[] = []): 
     if (GENERIC_SPEAKERS.has(n.trim().toLowerCase())) continue; // "Pasted text" is a label, not a person
     for (const part of n.split(/\s+/)) {
       if (part.length < 3 || GENERIC_SPEAKERS.has(part.toLowerCase())) continue;
-      if (new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(part)}(?![\\p{L}\\p{N}])`, "iu").test(scrub)) left.push(part);
+      if (new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(part)}(?![\\p{L}\\p{N}])`, "iu").test(scrub) && !left.includes(part)) left.push(part);
     }
   }
   return left;

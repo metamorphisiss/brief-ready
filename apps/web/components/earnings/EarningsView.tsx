@@ -5,7 +5,9 @@ import { useMemo } from "react";
 import { InsightsCard } from "@/components/settings/InsightsCard";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import CountUp from "@/components/reactbits/CountUp";
-import { earningsFor } from "@/lib/earnings";
+import { ChaseList } from "@/components/earnings/ChaseList";
+import { earnings } from "@/lib/engine";
+import { earnProjects, iso } from "@/lib/earnings";
 import { inr } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
 import { useProjects } from "@/lib/projects";
@@ -29,8 +31,9 @@ export function EarningsView() {
   const projects = useProjects();
   const prefs = usePrefs();
   const today = useMemo(() => new Date(), []);
-  const e = useMemo(() => (projects ? earningsFor(projects, prefs.quote, today) : null), [projects, prefs.quote, today]);
-  if (!e) return null;
+  const money = useMemo(() => (projects ? earnProjects(projects, prefs.quote, today) : null), [projects, prefs.quote, today]);
+  const e = useMemo(() => (money ? earnings(money, iso(today)) : null), [money, today]);
+  if (!projects || !money || !e) return null;
 
   const max = Math.max(1, ...e.monthly.map((m) => m.amount));
   const empty = e.rows.every((r) => r.total === 0);
@@ -42,10 +45,12 @@ export function EarningsView() {
         <h1 className="mt-2 font-display text-4xl font-bold tracking-[-0.04em] md:text-5xl">Earnings</h1>
       </div>
 
+      {projects.some((p) => p.plan?.length) ? <ChaseList projects={projects} rows={money} today={iso(today)} /> : null}
+
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Big label="Earned" value={e.earned} tone="lavender" />
         <Big label="Waiting" value={e.outstanding} tone="plain" />
-        <Big label="Money at risk" value={e.atRisk} tone={e.atRisk > 0 ? "watermelon" : "plain"} />
+        <Big label="Late" value={e.atRisk} tone={e.atRisk > 0 ? "watermelon" : "plain"} />
         <Big label="Due this week" value={e.dueThisWeek} tone="cantaloupe" />
       </div>
 
@@ -72,7 +77,7 @@ export function EarningsView() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-[1rem]">
               <thead>
-                <tr className="mono-label"><th className="py-2 font-medium">Project</th><th className="py-2 font-medium">Stage</th><th className="py-2 text-right font-medium">Total</th><th className="py-2 text-right font-medium">Paid</th><th className="py-2 text-right font-medium">Waiting</th><th className="py-2 text-right font-medium">Overdue</th></tr>
+                <tr className="mono-label"><th className="py-2 font-medium">Project</th><th className="py-2 font-medium">Stage</th><th className="py-2 text-right font-medium">Total</th><th className="py-2 text-right font-medium">Paid</th><th className="py-2 text-right font-medium">Waiting</th><th className="py-2 text-right font-medium">Late</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {e.rows.filter((r) => r.total > 0).map((r) => (

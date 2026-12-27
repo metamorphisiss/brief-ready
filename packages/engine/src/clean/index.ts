@@ -14,6 +14,12 @@ export interface CleanOptions {
   restore?: number[];
 }
 
+export const CLIENT_LINK_SPEAKER = "Client (link)";
+/** The question line before each link answer, so a bare "15 Jan" is read as the answer to that question. Always the freelancer. */
+export const ME_LINK_SPEAKER = "You (link)";
+/** Speakers the app writes itself, so their side is known without asking "Which one is you?". */
+const LINK_ROLES = new Map<string, Role>([[CLIENT_LINK_SPEAKER, "client"], [ME_LINK_SPEAKER, "me"]]);
+
 const HEADER_FIELD = /^(from|sent|date|to|cc|bcc|subject)\s*:/i;
 
 /** A real email has a header block (From: plus another header line), a quoted reply, or a signature. */
@@ -45,7 +51,7 @@ export function detectSourceType(original: string): SourceType {
 function applyRoles(messages: Message[], opts: CleanOptions): Message[] {
   const me = opts.meName?.trim().toLowerCase();
   return messages.map((m) => {
-    const mapped = opts.roles?.[m.speaker];
+    const mapped = LINK_ROLES.get(m.speaker) ?? opts.roles?.[m.speaker];
     if (mapped) return { ...m, role: mapped };
     if (me && m.speaker.toLowerCase().includes(me)) return { ...m, role: "me" as Role };
     return m;

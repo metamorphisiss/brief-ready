@@ -3,22 +3,24 @@
 import { useSyncExternalStore } from "react";
 import { accountKey } from "@/lib/account";
 import type { Link } from "@/lib/engine";
+import { normalizeOwnPrefs, OWN_DEFAULT_MODELS, switchOwnProvider, updateOwnField, type OwnPrefs, type OwnProvider } from "./ownConfig";
+
+export { OWN_DEFAULT_MODELS, switchOwnProvider, updateOwnField, type OwnPrefs, type OwnProvider };
 
 export type AiMode = "hosted" | "own" | "local" | "off";
-export type OwnProvider = "groq" | "openrouter" | "gemini" | "anthropic" | "custom";
 
 export interface AiPrefs {
   mode: AiMode;
   /** Lets providers whose free tier may use content to improve their products take part (hosted chain, Gemini). */
   allowTraining: boolean;
-  own: { provider: OwnProvider; key: string; model: string; baseUrl: string };
+  own: OwnPrefs;
   local: { baseUrl: string; model: string };
 }
 
 export const DEFAULT_AI_PREFS: AiPrefs = {
   mode: "hosted",
   allowTraining: false,
-  own: { provider: "groq", key: "", model: "openai/gpt-oss-20b", baseUrl: "" },
+  own: { provider: "groq", key: "", model: OWN_DEFAULT_MODELS.groq, baseUrl: "", saved: {} },
   local: { baseUrl: "http://localhost:11434/v1", model: "llama3.1" },
 };
 
@@ -32,7 +34,12 @@ function read(): AiPrefs {
   cacheKey = accountKey(KEY);
   try {
     const saved = JSON.parse(localStorage.getItem(cacheKey) ?? "{}") as Partial<AiPrefs>;
-    cache = { ...DEFAULT_AI_PREFS, ...saved, own: { ...DEFAULT_AI_PREFS.own, ...saved.own }, local: { ...DEFAULT_AI_PREFS.local, ...saved.local } };
+    cache = {
+      ...DEFAULT_AI_PREFS,
+      ...saved,
+      own: normalizeOwnPrefs(saved.own, DEFAULT_AI_PREFS.own),
+      local: { ...DEFAULT_AI_PREFS.local, ...saved.local },
+    };
   } catch {
     cache = DEFAULT_AI_PREFS;
   }
@@ -45,7 +52,12 @@ export function getAiPrefs(): AiPrefs {
 
 export function setAiPrefs(patch: Partial<AiPrefs>) {
   const cur = read();
-  cache = { ...cur, ...patch, own: { ...cur.own, ...patch.own }, local: { ...cur.local, ...patch.local } };
+  cache = {
+    ...cur,
+    ...patch,
+    own: patch.own ? normalizeOwnPrefs({ ...cur.own, ...patch.own, saved: patch.own.saved ?? cur.own.saved }, cur.own) : cur.own,
+    local: { ...cur.local, ...patch.local },
+  };
   try {
     localStorage.setItem(accountKey(KEY), JSON.stringify(cache));
   } catch {
@@ -54,9 +66,30 @@ export function setAiPrefs(patch: Partial<AiPrefs>) {
   listeners.forEach((l) => l());
 }
 
+/** Forgets every AI key and goes back to the starting choices. */
+export function resetAiPrefs() {
+  cache = null;
+  try {
+    localStorage.removeItem(accountKey(KEY));
+  } catch {
+    // storage blocked: nothing was saved either
+  }
+  listeners.forEach((l) => l());
+}
+
 const subscribe = (cb: () => void) => {
   listeners.add(cb);
-  return () => listeners.delete(cb);
+  // changed in another tab: without this, a deleted key would be saved again from here
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== accountKey(KEY)) return;
+    cache = null;
+    cb();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
 };
 
 export function useAiPrefs(): AiPrefs {

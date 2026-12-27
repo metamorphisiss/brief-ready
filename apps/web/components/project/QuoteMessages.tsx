@@ -25,7 +25,7 @@ export function QuoteMessages({ project, q }: { project: Project; q: Quote }) {
     subjectName: project.id === "draft" ? "your project" : project.name,
     tone: prefs.tone,
     channel: prefs.channel,
-    depositPct: prefs.quote.depositPct,
+    depositPct: (project.quote?.locked?.settings ?? prefs.quote).depositPct,
     myName: prefs.myName || undefined,
   };
   const draft = quoteMessage(input);

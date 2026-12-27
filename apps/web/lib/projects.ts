@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { accountKey } from "@/lib/account";
 import type { StoredAi } from "@/lib/ai/client";
 import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
-import { answersToPaste, CLIENT_LINK_SPEAKER, type Milestone, type ShareAnswer } from "@/lib/engine";
+import { answersToPaste, type Milestone, type Quote, type QuoteSettings, type ShareAnswer } from "@/lib/engine";
 
 export type Stage = "quote" | "active" | "delivered" | "paid";
 
@@ -58,6 +58,14 @@ export interface AssetFolder {
   files: { name: string; size: number }[];
 }
 
+/** A quote as the client got it. Later changes to rates, dates or messages do not touch it. */
+export interface LockedQuote {
+  quote: Quote;
+  /** The rates and terms it was worked out with. */
+  settings: QuoteSettings;
+  rounds: number;
+}
+
 export interface StoredQuote {
   /** Pages to price, when the user changed the number the client named. */
   pages?: number;
@@ -65,6 +73,8 @@ export interface StoredQuote {
   hoursOverride?: Record<string, number>;
   /** ISO time the user marked the quote as sent. */
   sentAt?: string;
+  /** Set when the quote is sent or accepted. Quotes sent before this existed do not have it. */
+  locked?: LockedQuote;
   /** The total at the moment it was accepted. */
   acceptedTotal?: number;
   acceptedAt?: string;
@@ -339,7 +349,6 @@ export function ingestSubmission(id: string, sub: { id: string; at: string; answ
     const text = answersToPaste(p.share.questions, sub.answers, new Date(sub.at));
     return {
       ...p,
-      roles: { ...p.roles, [CLIENT_LINK_SPEAKER]: "client" },
       share: { ...p.share, ingested: [...p.share.ingested, sub.id] },
       pastes: [...p.pastes, { id: newId(), at: sub.at, text, sourceType: "whatsapp", source: "client_link" }],
     };
@@ -377,12 +386,28 @@ export function setQuote(id: string, patch: Partial<StoredQuote>) {
   update(id, (p) => ({ ...p, quote: { ...p.quote, ...patch } }));
 }
 
+/** The client has this price now, so it is kept as it is. */
+export function sendQuote(id: string, locked: LockedQuote) {
+  setQuote(id, { sentAt: new Date().toISOString(), locked });
+}
+
+/** Back to a working quote that follows the rates and the brief, to send again. Not once it is accepted. */
+export function reviseQuote(id: string) {
+  update(id, (p) => {
+    if (!p.quote || p.quote.acceptedTotal !== undefined) return p;
+    const quote = { ...p.quote };
+    delete quote.sentAt;
+    delete quote.locked;
+    return { ...p, quote };
+  });
+}
+
 /** Accept the quote: the project becomes Active and gets its payment plan. */
-export function acceptQuote(id: string, total: number, plan: Milestone[]) {
+export function acceptQuote(id: string, locked: LockedQuote, plan: Milestone[]) {
   update(id, (p) => ({
     ...p,
     stage: p.stage === "quote" ? "active" : p.stage,
-    quote: { ...p.quote, acceptedTotal: total, acceptedAt: new Date().toISOString() },
+    quote: { ...p.quote, locked, acceptedTotal: locked.quote.total, acceptedAt: new Date().toISOString() },
     plan: p.plan?.length ? p.plan : plan,
   }));
 }
@@ -393,6 +418,34 @@ export function setPlan(id: string, plan: Milestone[]) {
     const done = plan.length > 0 && plan.every((m) => m.status === "paid");
     return { ...p, plan, stage: done ? "paid" : p.stage === "paid" ? "delivered" : p.stage };
   });
+}
+
+const patchRow = (id: string, rowId: string, patch: Partial<Milestone>) =>
+  update(id, (p) => ({ ...p, plan: p.plan?.map((m) => (m.id === rowId ? { ...m, ...patch } : m)) }));
+
+/** Marks one payment as paid. Returns an undo, which also gives back the stage the project had. */
+export function markPaid(id: string, rowId: string, day: string): () => void {
+  let before: { row: Milestone; stage: Stage } | null = null;
+  update(id, (p) => {
+    const row = p.plan?.find((m) => m.id === rowId);
+    if (!row || row.status === "paid") return p;
+    before = { row, stage: p.stage };
+    const plan = p.plan!.map((m) => (m.id === rowId ? { ...m, status: "paid" as const, paidAt: day } : m));
+    return { ...p, plan, stage: plan.every((m) => m.status === "paid") ? "paid" : p.stage };
+  });
+  return () => {
+    const was = before;
+    if (!was) return;
+    update(id, (p) => ({ ...p, stage: p.stage === "paid" ? was.stage : p.stage, plan: p.plan?.map((m) => (m.id === rowId ? was.row : m)) }));
+  };
+}
+
+export function markReminded(id: string, rowId: string, day: string) {
+  patchRow(id, rowId, { remindedAt: day });
+}
+
+export function setDue(id: string, rowId: string, due: string) {
+  patchRow(id, rowId, { due });
 }
 
 export function addReminder(id: string, r: Omit<Reminder, "id">) {

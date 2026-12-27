@@ -1,7 +1,7 @@
 import { findAmounts } from "../rules/amounts";
 import { findCounts } from "../rules/counts";
 import { findDates } from "../rules/dates";
-import { isNegated } from "../rules/negation";
+import { isNegated, isUndecided } from "../rules/negation";
 import { clausesOf, sentencesOf, type Sentence } from "../rules/sentences";
 import { findVague } from "../rules/vague";
 import type { DateOrder, Evidence, Message, NodeState, VagueHit } from "../types";
@@ -164,7 +164,9 @@ interface Candidate {
   matchStart: number; // within the sentence
   matchEnd: number;
   negated: boolean;
+  /** Asked, or not decided yet: never an answer. */
   question: boolean;
+  undecided?: boolean;
   specific: SpecificResult;
   /** Set when a child's sentence stands in as its parent's evidence: the child that was mentioned. */
   by?: TreeNode;
@@ -251,7 +253,8 @@ function candidatesFor(node: TreeNode, sentences: Sentence[], now: Date, order: 
     if (matches.length === 0) continue;
     const negated = matches.every((x) => isNegated(s.text, x.start, x.end));
     const unsure = matches.every((x) => doubtful(node, s.text.slice(x.start, x.end), s.text));
-    const question = s.text.trim().endsWith("?");
+    const undecided = !negated && matches.every((x) => isUndecided(s.text, x.start));
+    const question = undecided || s.text.trim().endsWith("?");
     const ref = refDate(s, now);
     out.push({
       sentence: s,
@@ -259,6 +262,7 @@ function candidatesFor(node: TreeNode, sentences: Sentence[], now: Date, order: 
       matchEnd: matches[0].end,
       negated,
       question,
+      undecided,
       unsure,
       specific: isSpecific(node.specific, node, s.text, ref, order),
     });
@@ -373,7 +377,11 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
     const sure = list.filter((c) => !c.unsure);
     const unsure = sure.length === 0 && list.length > 0;
     if (!unsure) list = sure;
-    if (n.aggregate) list = list.filter((c) => !c.negated);
+    if (n.aggregate) {
+      list = list.filter((c) => !c.negated);
+      // a list of what the client wants leaves out what they are still unsure of, unless that is all there is
+      if (list.some((c) => !c.undecided)) list = list.filter((c) => !c.undecided);
+    }
     const base: NodeResult = {
       id: n.id, label: n.label, component: n.component, topic: n.topic, blocks: n.blocks, parent: n.parent, aggregate: n.aggregate,
       state: "missing", evidences: list.map((c) => toEvidence(focus(n, c, now, order))), vagueHits: [], ask: n.ask,
@@ -422,7 +430,7 @@ export function evaluate(messages: Message[], opts: EvalOptions = {}): Evaluatio
     }));
     if (!specific) {
       base.state = "unclear";
-      base.note = latest.question ? "Asked as a question, not decided yet." : "Mentioned, but no specific answer yet.";
+      base.note = latest.undecided ? "The client has not decided yet." : latest.question ? "Asked as a question, not decided yet." : "Mentioned, but no specific answer yet.";
       return base;
     }
     base.value = specific.specific.value;

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { MaskState } from "../mask";
 import { findAmounts } from "../rules/amounts";
 import { findDates } from "../rules/dates";
+import { isUndecided, saysUndecided } from "../rules/negation";
+import { sentencesOf } from "../rules/sentences";
 import { findVague } from "../rules/vague";
 import { computeReadiness, isSpecific, type Evaluation, type NodeResult } from "../tree/evaluate";
 import { nodesFor, type ProjectType } from "../tree/data";
@@ -121,6 +123,19 @@ export function applyAiResults(
     if (!node.evidences.some((e) => e.start === span.start && e.end === span.end)) node.evidences.push(node.evidence);
     node.fromAi = true;
     node.vagueHits = findVague(exact).map((h) => ({ ...h, start: span.start + h.start, end: span.start + h.end }));
+
+    // "Not sure if we need a blog" is neither a yes nor a no, even when the model quotes only "we need a blog".
+    const open = sentencesOf([msg])
+      .filter((s) => s.start < span.end && s.end > span.start)
+      .every((s) => {
+        const from = Math.max(0, span.start - s.start);
+        return isUndecided(s.text, from) || saysUndecided(s.text.slice(from, span.end - s.start));
+      });
+    if (open) {
+      node.state = "unclear";
+      node.note = "The client has not decided yet.";
+      continue;
+    }
 
     // Negation is decided by code: the quote must carry a negation cue.
     if (r.ruledOut) {

@@ -1,15 +1,19 @@
-import type { Channel, MessageTone, Quote } from "@/lib/engine";
+import { firstName, type Channel, type MessageTone, type Quote } from "@/lib/engine";
 import { inr } from "@/lib/money";
 
-export interface QuoteMessageInput {
-  q: Pick<Quote, "total" | "lines" | "notIncluded" | "rush" | "extras" | "tax">;
+/** What every message needs, whatever it is about. */
+export interface MessageBase {
   clientName: string;
-  /** What the quote is for, e.g. the project name. */
+  /** What it is about, e.g. the project name. */
   subjectName: string;
   tone: MessageTone;
   channel: Channel;
-  depositPct: number;
   myName?: string;
+}
+
+export interface QuoteMessageInput extends MessageBase {
+  q: Pick<Quote, "total" | "lines" | "notIncluded" | "rush" | "extras" | "tax">;
+  depositPct: number;
 }
 
 export interface WrittenMessage {
@@ -21,12 +25,13 @@ export interface WrittenMessage {
 const SIGN: Record<MessageTone, string> = { friendly: "Best,", neutral: "Regards,", formal: "Kind regards," };
 
 function greeting(tone: MessageTone, clientName: string) {
-  const name = clientName.trim().split(/\s+/)[0] ?? "";
+  const name = firstName(clientName);
   if (tone === "formal") return `Dear ${name || "Sir or Madam"},`;
   return `Hi${name ? " " + name : ""}${tone === "friendly" ? "!" : ","}`;
 }
 
-function finish(i: QuoteMessageInput, subject: string, body: string[]): WrittenMessage {
+/** Adds the greeting, and for an email the subject and signature. */
+export function finish(i: MessageBase, subject: string, body: string[]): WrittenMessage {
   const lines = [greeting(i.tone, i.clientName), "", ...body];
   if (i.channel !== "email") return { text: lines.join("\n") };
   return { subject, text: [...lines, "", SIGN[i.tone], ...(i.myName ? [i.myName] : [])].join("\n") };

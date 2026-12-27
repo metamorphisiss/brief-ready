@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { clean, needsRoleMapping, type Role, type SourceType } from "@/lib/engine";
+import { clean, type Role, type SourceType } from "@/lib/engine";
 import { SOURCE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/cn";
+import { rolesFromPick, speakersToAsk } from "@/lib/whoIsWho";
 
 export interface PreviewResult {
   text: string;
@@ -14,19 +15,7 @@ export interface PreviewResult {
   roles: Record<string, Role>;
 }
 
-/**
- * The trust moment: what will be kept, what was dropped (and why), and "which one is you?".
- * Nothing is analysed until the user presses the button.
- */
-export function PreviewSheet({
-  open,
-  text,
-  sourceType,
-  knownRoles,
-  onCancel,
-  onConfirm,
-  confirmLabel = "Analyse",
-}: {
+interface Props {
   open: boolean;
   text: string;
   sourceType: SourceType;
@@ -34,7 +23,26 @@ export function PreviewSheet({
   onCancel: () => void;
   onConfirm: (r: PreviewResult) => void;
   confirmLabel?: string;
-}) {
+}
+
+/** A new text starts a fresh preview: picks and ticks made for the last paste do not carry over. */
+export function PreviewSheet(props: Props) {
+  return <Sheet key={props.text} {...props} />;
+}
+
+/**
+ * The trust moment: what will be kept, what was dropped (and why), and "which one is you?".
+ * Nothing is analysed until the user presses the button.
+ */
+function Sheet({
+  open,
+  text,
+  sourceType,
+  knownRoles,
+  onCancel,
+  onConfirm,
+  confirmLabel = "Analyse",
+}: Props) {
   const [restore, setRestore] = useState<number[]>([]);
   const [roles, setRoles] = useState<Record<string, Role>>({});
   const [showDropped, setShowDropped] = useState(false);
@@ -47,8 +55,7 @@ export function PreviewSheet({
   );
   // dropped lines are listed from the un-restored run so ticking one does not make it vanish from the list
   const all = useMemo(() => clean(text, { sourceType, roles: merged }), [text, sourceType, roles, knownRoles]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chat = result.sourceType === "whatsapp" || result.sourceType === "email";
-  const mapping = needsRoleMapping(clean(text, { sourceType, roles: merged })) && chat;
+  const asking = useMemo(() => speakersToAsk(text, sourceType, knownRoles), [text, sourceType, knownRoles]);
 
   const toggle = (start: number) =>
     setRestore((r) => (r.includes(start) ? r.filter((x) => x !== start) : [...r, start]));
@@ -62,12 +69,12 @@ export function PreviewSheet({
         {all.dropped.length - restore.length === 1 ? "line" : "lines"} of noise. Your original is never changed.
       </p>
 
-      {mapping ? (
+      {asking.length ? (
         <fieldset className="mt-5 rounded-card border border-line bg-white/50 p-4">
           <legend className="px-1 font-semibold">Which one is you?</legend>
           <p className="mb-3 text-[0.9375rem] text-mute">Your own words never count as the client&apos;s answers.</p>
           <ul className="flex flex-col gap-2">
-            {result.speakers.map((s) => {
+            {asking.map((s) => {
               const role = merged[s] ?? "client";
               return (
                 <li key={s} className="flex flex-wrap items-center justify-between gap-2">
@@ -145,7 +152,7 @@ export function PreviewSheet({
         <Button
           variant="primary"
           disabled={result.messages.length === 0}
-          onClick={() => onConfirm({ text, sourceType, restore, roles: mapping ? { ...merged } : roles })}
+          onClick={() => onConfirm({ text, sourceType, restore, roles: rolesFromPick(asking, roles) })}
         >
           {confirmLabel}
         </Button>

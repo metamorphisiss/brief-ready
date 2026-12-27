@@ -37,6 +37,7 @@ export function parseWhatsApp(
 ): { messages: Message[]; dropped: Dropped[]; dateOrder: DateOrder; guessed: boolean } {
   const lines = splitLines(original);
   const raws: Raw[] = [];
+  const before: Line[] = []; // text above the first header: nobody to put it to
 
   for (const line of lines) {
     const m = HEADER.exec(line.text);
@@ -62,9 +63,10 @@ export function parseWhatsApp(
       const cur = raws[raws.length - 1];
       cur.lastLineEnd = line.end;
       cur.bodyEnd = line.end;
-    } else if (raws.length > 0 && line.text.trim() === "") {
-      // blank line: do not extend the previous message
+    } else if (line.text.trim() !== "") {
+      before.push(line);
     }
+    // a blank line does not extend the previous message
   }
 
   // Date order: a value > 12 in the first slot means DD/MM; in the second slot means MM/DD.
@@ -79,6 +81,10 @@ export function parseWhatsApp(
 
   const messages: Message[] = [];
   const dropped: Dropped[] = [];
+  if (before.length) {
+    const source = { start: before[0].start, end: before[before.length - 1].end };
+    dropped.push({ text: original.slice(source.start, source.end), reason: "no sender: before the first message", source });
+  }
   let n = 0;
   for (const r of raws) {
     const day = order === "DMY" ? r.a : r.b;

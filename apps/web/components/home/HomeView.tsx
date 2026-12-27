@@ -6,7 +6,9 @@ import CountUp from "@/components/reactbits/CountUp";
 import { cn } from "@/lib/cn";
 import { addDays, byAttention, isoDay, rowFor, type AgendaEvent } from "@/lib/agenda";
 import { addReminder, useProjects, type ReminderKind, type Stage } from "@/lib/projects";
+import { useToast } from "@/components/ui/Toast";
 import { earningsFor } from "@/lib/earnings";
+import { useCollectAll } from "@/lib/share/client";
 import { usePrefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/Button";
 import { analyseProject } from "@/lib/useAnalysis";
@@ -104,6 +106,8 @@ function AgendaGroup({ title, items }: { title: string; items: AgendaEvent[] }) 
 /** Home, as in the layout reference: money strip, stage filters, folders (about 70%), calendar and agenda (about 30%). */
 export function HomeView() {
   const projects = useProjects();
+  const { toast } = useToast();
+  useCollectAll(toast);
   const [filter, setFilter] = useState<Stage | "all">("all");
   const [day, setDay] = useState<string | null>(null);
   const prefs = usePrefs();
@@ -140,7 +144,7 @@ export function HomeView() {
         <Stat tone="bg-watermelon" label="Waiting on replies" value={money.waitingOnReplies} money />
         <Stat tone="bg-cantaloupe" label="Due this week" value={money.dueThisWeek} money />
         <Stat tone="bg-lavender" label="Open questions" value={openQs} />
-        {money.atRisk > 0 ? <Stat tone="bg-ink text-on-dark" label="Overdue payments" value={money.atRisk} money /> : null}
+        {money.atRisk > 0 ? <Link href="/earnings" aria-label="Late payments: see who to chase" className="rounded-panel"><Stat tone="bg-cantaloupe" label="Late payments · chase" value={money.atRisk} money /></Link> : null}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">

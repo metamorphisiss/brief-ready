@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
-import { setAiPrefs, useAiPrefs, type AiMode, type OwnProvider } from "@/lib/ai/prefs";
+import {
+  OWN_DEFAULT_MODELS,
+  setAiPrefs,
+  switchOwnProvider,
+  updateOwnField,
+  useAiPrefs,
+  type AiMode,
+  type OwnProvider,
+} from "@/lib/ai/prefs";
 import { cn } from "@/lib/cn";
 
 const MODES: { id: AiMode; title: string; body: string }[] = [
@@ -14,11 +22,11 @@ const MODES: { id: AiMode; title: string; body: string }[] = [
 ];
 
 const PROVIDERS: { id: OwnProvider; label: string; model: string }[] = [
-  { id: "groq", label: "Groq", model: "openai/gpt-oss-20b" },
-  { id: "openrouter", label: "OpenRouter", model: "" },
-  { id: "gemini", label: "Google Gemini", model: "" },
-  { id: "anthropic", label: "Claude (Anthropic)", model: "claude-haiku-5-5" },
-  { id: "custom", label: "Other (OpenAI-compatible)", model: "" },
+  { id: "groq", label: "Groq", model: OWN_DEFAULT_MODELS.groq },
+  { id: "openrouter", label: "OpenRouter", model: OWN_DEFAULT_MODELS.openrouter },
+  { id: "gemini", label: "Google Gemini", model: OWN_DEFAULT_MODELS.gemini },
+  { id: "anthropic", label: "Claude (Anthropic)", model: OWN_DEFAULT_MODELS.anthropic },
+  { id: "custom", label: "Other (OpenAI-compatible)", model: OWN_DEFAULT_MODELS.custom },
 ];
 
 export function AiSettings() {
@@ -65,16 +73,17 @@ export function AiSettings() {
               value={p.own.provider}
               onChange={(e) => {
                 const id = e.target.value as OwnProvider;
-                setAiPrefs({ own: { ...p.own, provider: id, model: PROVIDERS.find((x) => x.id === id)!.model } });
+                setShowKey(false);
+                setAiPrefs({ own: switchOwnProvider(p.own, id) });
               }}
               className="min-h-11 rounded-btn border border-ink/25 bg-white/70 px-3 font-normal"
             >
               {PROVIDERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </select>
           </label>
-          <Field label="Model" value={p.own.model} onChange={(e) => setAiPrefs({ own: { ...p.own, model: e.target.value } })} placeholder="model id" />
+          <Field label="Model" value={p.own.model} onChange={(e) => setAiPrefs({ own: updateOwnField(p.own, { model: e.target.value }) })} placeholder="model id" />
           {p.own.provider === "custom" ? (
-            <Field label="Base URL" value={p.own.baseUrl} onChange={(e) => setAiPrefs({ own: { ...p.own, baseUrl: e.target.value } })} placeholder="https://host/v1" />
+            <Field label="Base URL" value={p.own.baseUrl} onChange={(e) => setAiPrefs({ own: updateOwnField(p.own, { baseUrl: e.target.value }) })} placeholder="https://host/v1" />
           ) : null}
           <div className="flex flex-col gap-1.5 md:col-span-2">
             <Field
@@ -82,7 +91,7 @@ export function AiSettings() {
               type={showKey ? "text" : "password"}
               autoComplete="off"
               value={p.own.key}
-              onChange={(e) => setAiPrefs({ own: { ...p.own, key: e.target.value } })}
+              onChange={(e) => setAiPrefs({ own: updateOwnField(p.own, { key: e.target.value }) })}
               hint="Saved only in this browser. Anyone using this browser profile could read it, so use a key with a spending limit."
             />
             <button type="button" className="min-h-9 self-start text-[0.875rem] font-semibold underline underline-offset-4" onClick={() => setShowKey((s) => !s)}>

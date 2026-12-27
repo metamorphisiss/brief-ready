@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { DEFAULT_EXPIRY_DAYS, MAX_SHARE_QUESTIONS } from "@/lib/engine";
 import { clientIp } from "@/lib/http";
-import { allowCreateShare, createShare, isOwner, lookup, revoke } from "@/lib/share/server";
+import { allowCreateShare, clearShare, createShare, deadReason, find, isOwner, revoke } from "@/lib/share/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -23,10 +23,11 @@ const Body = z.discriminatedUnion("action", [
     expiryDays: z.number().int().min(1).max(60).default(DEFAULT_EXPIRY_DAYS),
   }),
   z.object({ action: z.literal("revoke"), token: z.string().max(64), ownerKey: z.string().max(64) }),
+  z.object({ action: z.literal("clear"), token: z.string().max(64), ownerKey: z.string().max(64) }),
   z.object({ action: z.literal("poll"), token: z.string().max(64), ownerKey: z.string().max(64) }),
 ]);
 
-/** Owner side of share links: create, revoke, and poll for answers (the owner key proves it is the creator). */
+/** Owner side of share links: create, revoke, poll for answers, and clear them once collected (the owner key proves it is the creator). */
 export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, reason: "bad_request" }, { status: 400 });
@@ -47,14 +48,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ...r });
   }
 
-  const found = await lookup(b.token);
-  const rec = found.status === "ok" ? found.share : null;
-  if (!rec) return NextResponse.json({ ok: false, reason: found.status });
+  const rec = await find(b.token);
+  if (!rec) return NextResponse.json({ ok: false, reason: "missing" });
   if (!isOwner(rec, b.ownerKey)) return NextResponse.json({ ok: false, reason: "forbidden" }, { status: 403 });
 
   if (b.action === "revoke") {
-    await revoke(b.token);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, submissions: await revoke(b.token) });
   }
-  return NextResponse.json({ ok: true, submissions: rec.submissions });
+  if (b.action === "clear") {
+    const cleared = await clearShare(b.token);
+    return NextResponse.json({ ok: cleared, reason: cleared ? undefined : "still_active" });
+  }
+  // a dead link still hands over what the client sent while it worked
+  const reason = deadReason(rec);
+  return NextResponse.json(reason ? { ok: false, reason, submissions: rec.submissions } : { ok: true, submissions: rec.submissions });
 }

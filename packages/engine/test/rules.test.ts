@@ -134,6 +134,23 @@ describe("negation", () => {
     ["no problem, we need a blog", "blog", false],
     ["no blog but we want login", "login", false],
     ["we don't have a logo", "logo", false],
+    ["no problem we need a blog", "blog", false],
+    ["no doubt we need a blog", "blog", false],
+    ["why not add a blog", "blog", false],
+    ["not only a blog but a shop", "blog", false],
+    ["I'm not sure if we need a blog", "blog", false],
+    ["we can not launch without online payments", "payments", false],
+    ["we can not launch without online payments", "launch", false],
+    ["the site won't work without a blog", "blog", false],
+    ["we don't want to go live without payments", "payments", false],
+    // still a no
+    ["we do not want a blog", "blog", true],
+    ["I don’t need a blog", "blog", true],
+    ["we don't need a blog without comments", "blog", true],
+    ["not a blog", "blog", true],
+    ["we need a site without a blog", "blog", true],
+    ["we do not want a shop, just a site without payments", "payments", true],
+    ["no problem, but no blog", "blog", true],
   ])("%s", (s, term, want) => {
     expect(neg(s, term)).toBe(want);
   });

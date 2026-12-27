@@ -48,7 +48,14 @@ export interface Draft {
   empty: boolean;
 }
 
-const firstName = (full?: string) => full?.trim().split(/\s+/)[0] ?? "";
+/** What clean() calls the sender of text that names nobody. A label, not a person. */
+const NO_NAME = /^(?:pasted text|notes)$/i;
+
+/** The first name to greet someone by, or "" when we do not know it. */
+export const firstName = (full?: string) => (full && !NO_NAME.test(full.trim()) ? (full.trim().split(/\s+/)[0] ?? "") : "");
+
+/** Who the client probably is: the first person in the chat, if the chat names anyone. */
+export const clientSpeaker = (speakers: string[]) => speakers.find((s) => !NO_NAME.test(s)) ?? "";
 
 /** Questions still open on a topic, blocking ones first, then parents before children, then tree order. */
 export function openQuestions(a: Analysis, topic: Topic): NodeResult[] {

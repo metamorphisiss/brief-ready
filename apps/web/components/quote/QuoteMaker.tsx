@@ -12,8 +12,9 @@ import { Field } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { accountKey } from "@/lib/account";
 import { copyText } from "@/lib/clipboard";
-import { clean, defaultPlan, detectProjectType, detectSourceType, quoteToText, type SourceType } from "@/lib/engine";
-import { inr, namedPages, quoteFor } from "@/lib/money";
+import { iso } from "@/lib/earnings";
+import { clean, clientSpeaker, defaultPlan, detectProjectType, detectSourceType, quoteToText, type SourceType } from "@/lib/engine";
+import { inr, lockQuote, namedPages, quoteFor } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
 import type { Project } from "@/lib/projects";
 import { draftProject, projectFromQuote } from "@/lib/quoteDraft";
@@ -43,7 +44,7 @@ export function QuoteMaker() {
   };
 
   const sourceType: SourceType = text.trim() ? detectSourceType(text) : "plain";
-  const guessedClient = clean(text, { sourceType }).speakers[0] ?? "";
+  const guessedClient = clientSpeaker(clean(text, { sourceType }).speakers);
 
   return (
     <div className="flex flex-col gap-6">
@@ -126,7 +127,7 @@ function DraftQuote({ draft, onChange }: { draft: Project; onChange: (p: Project
   function agreed() {
     const due = analysis.evaluation.byId["deadline.date"];
     const delivery = due?.state === "confirmed" && due.value && /^\d{4}-\d{2}-\d{2}$/.test(due.value) ? due.value : undefined;
-    const id = projectFromQuote(draft, q.total, defaultPlan(q.total, prefs.quote.depositPct, delivery));
+    const id = projectFromQuote(draft, lockQuote(draft, analysis, prefs.quote, now), defaultPlan(q.total, prefs.quote.depositPct, delivery, iso(new Date())));
     onChange(null);
     toast("Project created with this quote and its payment plan.");
     router.push(`/p/${id}`);

@@ -1,4 +1,5 @@
 import type { Analysis } from "./analyse";
+import { CLIENT_LINK_SPEAKER, ME_LINK_SPEAKER } from "./clean";
 import { openQuestions, questionText, TOPICS, type TopicId } from "./messages";
 
 /** What the client sees: a question and a box. Never internal notes, rates, other projects or the freelancer's analysis. */
@@ -53,10 +54,6 @@ export function checkAnswers(questions: ShareQuestion[], raw: { questionId: stri
   }
   return answers.length ? { ok: true, answers } : { ok: false, reason: "empty" };
 }
-
-export const CLIENT_LINK_SPEAKER = "Client (link)";
-/** The question line before each answer, so a bare "15 Jan" is read as the answer to that question. Always the freelancer. */
-export const ME_LINK_SPEAKER = "You (link)";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

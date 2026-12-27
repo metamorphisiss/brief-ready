@@ -48,6 +48,15 @@ function writeCache(hash: string, v: StoredAi) {
   }
 }
 
+/** The answers quote the client, so they go when the projects go. */
+export function clearAiCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // storage blocked: nothing was saved either
+  }
+}
+
 const browserFetch: FetchLike = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
 const ownState = createRouterState();
 

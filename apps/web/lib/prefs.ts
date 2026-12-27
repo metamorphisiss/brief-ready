@@ -9,12 +9,14 @@ export interface Prefs {
   channel: Channel;
   /** Signs emails. */
   myName: string;
+  /** Added to payment reminders. Stays in this browser. */
+  upiId: string;
   /** Rates and defaults for the quote generator. */
   quote: QuoteSettings;
 }
 
 const KEY = "briefready.prefs.v1";
-const DEFAULTS: Prefs = { tone: "friendly", channel: "whatsapp", myName: "", quote: DEFAULT_QUOTE_SETTINGS };
+const DEFAULTS: Prefs = { tone: "friendly", channel: "whatsapp", myName: "", upiId: "", quote: DEFAULT_QUOTE_SETTINGS };
 let cache: Prefs | null = null;
 let cacheKey = "";
 const listeners = new Set<() => void>();
@@ -30,6 +32,8 @@ function read(): Prefs {
   }
   return cache;
 }
+
+export const getPrefs = (): Prefs => read();
 
 export function setPrefs(patch: Partial<Prefs>) {
   cache = { ...read(), ...patch };

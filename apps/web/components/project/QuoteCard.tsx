@@ -3,16 +3,18 @@
 import { useMemo, useState } from "react";
 import { QuoteLines } from "@/components/project/QuoteLines";
 import { QuoteMessages } from "@/components/project/QuoteMessages";
+import { SettleSheet } from "@/components/project/SettleSheet";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
-import { defaultPlan, milestoneState, planTotals, priceMilestones, quoteToText, type Analysis, type Milestone, type PayStatus } from "@/lib/engine";
-import { inr, namedPages, quoteFor } from "@/lib/money";
+import { defaultPlan, milestoneState, planTotals, priceMilestones, quoteToText, stuckPoints, type Analysis, type Milestone, type PayStatus } from "@/lib/engine";
+import { inr, liveQuoteFor, lockQuote, namedPages } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
-import { acceptQuote, newId, setPlan, setQuote, type Project } from "@/lib/projects";
+import { acceptQuote, newId, reviseQuote, sendQuote, setPlan, setQuote, type Project } from "@/lib/projects";
 
 const RISK = {
   low: { label: "Low risk", cls: "bg-lavender text-ink" },
@@ -37,24 +39,35 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
   const { toast } = useToast();
   const prefs = usePrefs();
   const [open, setOpen] = useState(false);
+  const [warning, setWarning] = useState<"warn" | "ask" | null>(null);
   const now = useMemo(() => new Date(), []);
-  const q = useMemo(() => quoteFor(project, analysis, prefs.quote, now), [project, analysis, prefs.quote, now]);
+  const live = useMemo(() => liveQuoteFor(project, analysis, prefs.quote, now), [project, analysis, prefs.quote, now]);
+  // once the client has the quote, its price and terms stay as they were; only what is still open keeps up with the brief
+  const locked = project.quote?.locked;
+  const q = locked ? { ...locked.quote, risk: live.risk } : live;
+  const settings = locked?.settings ?? prefs.quote;
   const accepted = project.quote?.acceptedTotal !== undefined;
   const plan = project.plan ?? [];
   const t = planTotals(plan, today());
   const risk = RISK[q.risk.level];
   const pages = project.quote?.pages ?? namedPages(analysis.evaluation);
-  const rounds = project.quote?.revisionRounds ?? prefs.quote.includedRevisions;
+  const rounds = locked?.rounds ?? project.quote?.revisionRounds ?? prefs.quote.includedRevisions;
+  const sentAt = !accepted ? project.quote?.sentAt : undefined;
 
   async function copy() {
     const ok = await copyText(quoteToText(q, { projectName: project.name, clientName: project.clientName }));
     toast(ok ? "Quote copied" : "Could not copy. Select the text and copy it yourself.");
   }
 
+  // what decides when the rest gets paid, and how much that is
+  const unsettled = stuckPoints(analysis.evaluation, "active");
+  const rest = settings.depositPct >= 100 ? q.total : q.total - Math.round((q.total * settings.depositPct) / 100);
+
   function accept() {
+    setWarning(null);
     const due = analysis.evaluation.byId["deadline.date"];
     const delivery = due?.state === "confirmed" && due.value && /^\d{4}-\d{2}-\d{2}$/.test(due.value) ? due.value : undefined;
-    acceptQuote(project.id, q.total, defaultPlan(q.total, prefs.quote.depositPct, delivery));
+    acceptQuote(project.id, lockQuote(project, analysis, prefs.quote, now), defaultPlan(q.total, settings.depositPct, delivery, today()));
     toast("Accepted. The project is Active and the payment plan is ready.");
   }
 
@@ -83,6 +96,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
             </p>
           ) : null}
 
+          {!locked ? (
           <div className="grid items-end gap-3 @sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-[0.9375rem]">
               Pages to price
@@ -93,14 +107,26 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
               <input type="number" min={0} value={rounds} onChange={(e) => setQuote(project.id, { revisionRounds: num(e.target.value) })} className={field} />
             </label>
           </div>
+          ) : null}
 
-          <QuoteLines q={q} rounds={rounds} settings={prefs.quote} />
+          <QuoteLines q={q} rounds={rounds} settings={settings} />
+
+          {sentAt ? (
+            <p className="rounded-btn bg-white/50 p-3 text-[0.9375rem]">
+              {!locked
+                ? "This was marked as sent before prices were kept, so it still follows your rates. Press Revise quote, check the price, then mark it as sent again."
+                : live.total === q.total
+                  ? "This is the price you sent. It stays the same if your rates or the dates change."
+                  : `This is the price you sent. With today's brief and rates it would be ${inr(live.total)}. To change it, press Revise quote.`}
+            </p>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={copy}>Copy as text</Button>
-            {!project.quote?.sentAt && !accepted ? <Button variant="outline" onClick={() => { setQuote(project.id, { sentAt: new Date().toISOString() }); toast("Marked as sent. It now counts as waiting on a reply."); }}>Mark quote as sent</Button> : null}
-            {project.quote?.sentAt && !accepted ? <span className="text-[0.9375rem] text-mute">Sent {new Date(project.quote.sentAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span> : null}
-            {!accepted ? <Button variant="dark" onClick={accept} disabled={q.total <= 0}>Accept quote → Active</Button> : null}
+            {!sentAt && !accepted ? <Button variant="outline" onClick={() => { sendQuote(project.id, lockQuote(project, analysis, prefs.quote, now)); toast("Marked as sent. This price is now kept, and counts as waiting on a reply."); }}>Mark quote as sent</Button> : null}
+            {sentAt ? <span className="text-[0.9375rem] text-mute">Sent {new Date(sentAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span> : null}
+            {sentAt ? <Button variant="outline" onClick={() => { reviseQuote(project.id); toast("You can change the quote again. Mark it as sent when the client has the new price."); }}>Revise quote</Button> : null}
+            {!accepted ? <Button variant="dark" onClick={() => (unsettled.length ? setWarning("warn") : accept())} disabled={q.total <= 0}>Accept quote → Active</Button> : null}
           </div>
 
           {q.total > 0 && !accepted ? <QuoteMessages project={project} q={q} /> : null}
@@ -149,6 +175,20 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
           ) : null}
         </div>
       ) : null}
+
+      {warning === "warn" ? (
+        <Dialog open onClose={() => setWarning(null)} title="Settle this first?">
+          <div className="flex flex-col gap-4">
+            <p>{inr(rest)} could be held up later, because the client has not settled:</p>
+            <ul className="list-disc pl-6 font-semibold">{unsettled.map((n) => <li key={n.id}>{n.label}</li>)}</ul>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="dark" onClick={() => setWarning("ask")}>Ask the client</Button>
+              <Button variant="outline" onClick={accept}>Accept anyway</Button>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+      {warning === "ask" ? <SettleSheet project={project} points={unsettled} onClose={() => setWarning(null)} /> : null}
     </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyseMany, buildBrief, buildQuote, builderPrompt, DEFAULT_QUOTE_SETTINGS, defaultPlan, DEMO_FIRST_PASTE, DEMO_REPLY_PASTE, DEMO_ROLES,
-  earnings, findVague, milestoneState, planTotals, priceMilestones, quoteToText, riskLevel, namedPages, type Milestone,
+  earnings, findVague, milestoneState, planTotals, priceMilestones, quoteToText, riskLevel, namedPages, analyse, type Milestone,
 } from "../src";
 
 const NOW = new Date(Date.UTC(2025, 11, 13));
@@ -41,7 +41,42 @@ describe("quote", () => {
     expect([8, 7, 6, 5, 4, 0].map(riskLevel)).toEqual(["low", "low", "medium", "medium", "high", "high"]);
     expect(buildQuote(demo.evaluation, { settings: s }).risk.settled).toBe(demo.evaluation.readiness.settled);
   });
-  it("counts the pages the client named", () => expect(namedPages(demo.evaluation)).toBeGreaterThanOrEqual(0));
+  it("counts the pages the demo client named", () => expect(namedPages(demo.evaluation)).toBe(4));
+  it.each([
+    ["We need 5 pages.", 5],
+    ["We need five pages.", 5],
+    ["A website with 5 pages for our 40 products.", 5],
+    ["We sell 40 products and want 5 pages.", 5],
+    ["We need 5 pages: Home, Menu and Contact.", 5],
+    ["We need 5 pages. Actually we need 7 pages.", 7],
+    ["Just a single page site.", 1],
+    ["Pages: Home, Menu, About and Contact.", 4],
+    ["Pages: Home, Our Cakes, Terms and Conditions, Contact us.", 4],
+    ["We need Home, Menu, About and Contact pages.", 4],
+    ["We need a home page, a menu page and a contact page.", 3],
+    ["I need home, menu and contact.", 3],
+    ["We need a home page. We also need a contact page. The home page must be fast.", 2],
+    ["We don't need an about page, just a home page.", 1],
+    ["Website for my law firm with Home, About, Practice Areas and Contact pages.", 4],
+    ["We sell cakes, and we need Home, Menu and Contact pages.", 3],
+    ["Contact page with form.", 1],
+    ["One page for the menu and one page for contact.", 2],
+    ["I like the home page of apple.com", 0],
+    // nothing here says how many pages, so nothing is priced
+    ["We need a website.", 0],
+    ["We need a contact form.", 0],
+    ["We need a gallery.", 0],
+    ["I need a few pages.", 0],
+    ["Something with big and beautiful pages.", 0],
+    ["Do we need 5 pages?", 0],
+    ["Not sure if we need 5 pages.", 0],
+  ])("pages to price in %j: %i", (text, want) => {
+    expect(namedPages(analyse(text, { now: new Date(Date.UTC(2026, 0, 3)) }).evaluation)).toBe(want);
+  });
+  it("puts the client's pages in the quote without being told the number", () => {
+    const q = buildQuote(analyse("We need 5 pages.", { now: new Date(Date.UTC(2026, 0, 3)) }).evaluation, { settings: s });
+    expect(q.lines[0]).toMatchObject({ id: "pages", label: "5 pages", amount: 5 * s.pageRate });
+  });
   it("prints a client-ready text with the total", () => {
     const t = quoteToText(buildQuote(demo.evaluation, { settings: s, pages: 3 }), { projectName: "Bakery site" });
     expect(t).toContain("Quote: Bakery site");
@@ -51,7 +86,7 @@ describe("quote", () => {
 
 describe("payment plan", () => {
   it("splits a deposit and the rest, and the rows always add up to the total", () => {
-    const p = defaultPlan(33333, 50, "2026-01-15", () => "x");
+    const p = defaultPlan(33333, 50, "2026-01-15", "2026-01-01", () => "x");
     expect(p.map((m) => m.pct)).toEqual([50, 50]);
     expect(p.reduce((t, m) => t + m.amount, 0)).toBe(33333);
   });

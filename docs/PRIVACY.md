@@ -6,6 +6,8 @@ BriefReady reads your client's request **on your device** by default. The AI ste
 
 Before anything is sent, names, phone numbers, emails, UPI ids, links, amounts, dates and counts are replaced with tokens such as `[PERSON_1]` and `[AMOUNT_1]`. The mapping stays in your browser and the tokens are put back there. If any identifier survives masking, the call is blocked. The server checks again and refuses a payload that still contains one.
 
+Names inside a message are found with a list of common first names, wording such as "my name is", and capital letters. This can miss an uncommon name typed in small letters, or a name written in a script without capitals such as Hindi. It can also hide a place or brand. Read the sheet before you confirm: it shows the exact text that will be sent.
+
 Sent: the masked messages (who spoke: client, me or unknown) and a list of the points still open.
 Never sent to an AI provider: your name, the client's name, contact details, exact amounts and dates, your original paste.
 
@@ -23,13 +25,13 @@ Terms change. Check each provider's current data policy before using it with cli
 
 ## What we keep
 
-When you are signed in, projects (including pastes, client names and contacts, quotes, payment plans, reminders and AI answers) are saved **to your account** in our database (Supabase), with a copy in your browser. Database rules let each account read only its own rows; whoever runs the database can also see them. Deleting a project removes its content and leaves an empty marker so your other devices drop their copy. Settings has an export button and a "delete everything" button. Your AI key and your settings stay in the browser and are not saved to the account.
+When you are signed in, projects (including pastes, client names and contacts, quotes, payment plans, reminders and AI answers) are saved **to your account** in our database (Supabase), with a copy in your browser. Database rules let each account read only its own rows; whoever runs the database can also see them. Deleting a project removes its content and leaves an empty marker so your other devices drop their copy. Settings has an export button and a "delete everything" button, which also removes your AI keys and saved AI answers from that browser. Your AI key and your settings stay in the browser and are not saved to the account.
 
 Without sign-in set up, projects stay in the browser only.
 
 The server also keeps:
 - an in-memory cache of masked-payload hashes to saved AI answers (cleared on restart, 24 h at most) and daily counters per user and provider;
-- **share links**: when you create a client link, the questions you chose to share and the client's answers are held in the server's memory, behind a long random token, for 14 days or until you turn the link off. Nothing else about the project is on the link.
+- **share links**: when you create a client link, the optional sender name, the questions you chose to share and the client's answers are stored behind a long random token in our database (Supabase, server-only access) when sign-in/database keys are set, or in the server's memory otherwise. Links last 14 days by default (configurable from 1 to 60 days). Nothing else about the project is on the link. When you turn a link off, or open its project after it expired, any answers still waiting are saved to your project first; then the sender name, questions and answers are cleared from the link. An expired link whose answers you have not collected keeps them for 30 days. Links are deleted 30 days after they expire, in periodic cleanup sweeps (at most hourly on share traffic, or automatically via `purge_expired_share_links()` if scheduled with `pg_cron` in Supabase).
 
 ## Other things that leave the browser
 

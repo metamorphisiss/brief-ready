@@ -45,6 +45,17 @@ describe("the quote gate", () => {
     const loc = locateQuote(text, "fine with Hostinger for hosting")!;
     expect(text.slice(loc.start, loc.end)).toBe("fine with  Hostinger\nfor hosting");
   });
+  it.each([
+    ["ruled out", "I'm not sure if we need a blog.", true],
+    ["wanted", "I'm not sure if we need a blog.", false],
+    ["wanted, from a cut-down quote", "we need a blog", false],
+  ])("the AI cannot settle an undecided point as %s", (_as, quote, ruledOut) => {
+    const a = analyse("I'm not sure if we need a blog.", { now: NOW });
+    const out = applyAiResults(a.original, a.clean.messages, a.evaluation, ai([
+      { nodeId: "info.blog", mentioned: true, ruledOut, quote, value: null },
+    ]), new MaskState());
+    expect(out.evaluation.byId["info.blog"].state).toBe("unclear");
+  });
   it("a quote from the freelancer's message is 'not from the client'", () => {
     const a = base();
     const out = applyAiResults(a.original, a.clean.messages, a.evaluation, ai([

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { safeNext } from "@/lib/safeNext";
 import { createClient } from "@/lib/supabase/server";
 
 /** `email` is echoed back so a failed submit does not clear the field. */
@@ -63,8 +64,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: "That email and password did not match.", email: parsed.data.email };
 
-  const next = String(formData.get("next") ?? "");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/home");
+  const next = formData.get("next");
+  redirect(safeNext(typeof next === "string" ? next : null));
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {

@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
   const checked = checkAnswers(found.share.questions, answers);
   if (!checked.ok) return NextResponse.json({ ok: false, reason: checked.reason }, { status: 422 });
 
-  await addSubmission(found.share, checked.answers);
+  const saved = await addSubmission(found.share, checked.answers);
+  if (!saved) return NextResponse.json({ ok: false, reason: "revoked" }, { status: 410 });
   return NextResponse.json({ ok: true });
 }

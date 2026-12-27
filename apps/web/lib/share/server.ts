@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { ShareAnswer, ShareQuestion } from "@/lib/engine";
+import { isExpired, purgeExpiredFromMap, wipeShareContent } from "@/lib/share/cleanup";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -41,10 +42,15 @@ interface Store {
   hits: Map<string, number[]>;
   creates: Map<string, number[]>;
 }
-const g = globalThis as unknown as { __briefreadyShare?: Store; __briefreadyShareWarned?: boolean };
+const g = globalThis as unknown as {
+  __briefreadyShare?: Store;
+  __briefreadyShareWarned?: boolean;
+  __briefreadyShareLastPurge?: number;
+};
 const store: Store = (g.__briefreadyShare ??= { shares: new Map(), hits: new Map(), creates: new Map() });
 
 const MAX_IN_MEMORY_SHARES = 1000;
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 const CREATE_WINDOW_MS = 60 * 60 * 1000;
 const MAX_CREATES_PER_WINDOW = 20;
 
@@ -76,10 +82,35 @@ function fromRow(row: ShareRow): ShareRecord {
   };
 }
 
+/** An answer sent just before a link expired waits this long to be collected. The same number is in 0006_share_links_cleanup.sql. */
+const KEEP_AFTER_EXPIRY_MS = 30 * 86_400_000;
+
+/** Deletes share links that expired more than 30 days ago from memory and (when configured) from Supabase. */
+export async function purgeExpiredShares(now = Date.now()): Promise<void> {
+  const before = now - KEEP_AFTER_EXPIRY_MS;
+  purgeExpiredFromMap(store.shares, before);
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { error } = await admin.from("share_links").delete().lt("expires_at", new Date(before).toISOString());
+  if (!error) return;
+  if (isMissingOrDeniedTable(error.code)) {
+    warnFallback(error);
+  } else {
+    console.warn("[share] failed to purge expired share links:", error.code ?? "", error.message ?? "");
+  }
+}
+
+async function maybePurgeExpired(now = Date.now()): Promise<void> {
+  if (now - (g.__briefreadyShareLastPurge ?? 0) < PURGE_INTERVAL_MS) return;
+  g.__briefreadyShareLastPurge = now;
+  await purgeExpiredShares(now);
+}
+
 export async function createShare(input: { questions: ShareQuestion[]; fromName: string; expiryDays: number }) {
   const token = randomBytes(24).toString("base64url"); // 192 bits
   const ownerKey = randomBytes(24).toString("base64url");
   const now = Date.now();
+  await maybePurgeExpired(now);
   const rec: ShareRecord = {
     token,
     ownerHash: sha(ownerKey).toString("hex"),
@@ -111,6 +142,7 @@ export async function createShare(input: { questions: ShareQuestion[]; fromName:
     }
   }
 
+  purgeExpiredFromMap(store.shares, now - KEEP_AFTER_EXPIRY_MS);
   if (store.shares.size >= MAX_IN_MEMORY_SHARES) {
     const oldest = store.shares.keys().next().value;
     if (oldest !== undefined) store.shares.delete(oldest);
@@ -121,33 +153,33 @@ export async function createShare(input: { questions: ShareQuestion[]; fromName:
 
 export type Lookup = { status: "ok"; share: ShareRecord } | { status: "missing" | "revoked" | "expired" };
 
-export async function lookup(token: string): Promise<Lookup> {
-  if (typeof token !== "string" || token.length > 64) return { status: "missing" };
-
-  let share: ShareRecord | undefined;
+/** The link as stored, working or not. Only for its owner: visitors go through `lookup`. */
+export async function find(token: string): Promise<ShareRecord | undefined> {
+  if (typeof token !== "string" || token.length > 64) return undefined;
   const admin = createAdminClient();
-  if (admin) {
-    const { data, error } = await admin
-      .from("share_links")
-      .select("token, owner_hash, created_at, expires_at, revoked, from_name, questions, submissions")
-      .eq("token", token)
-      .maybeSingle();
-    if (!error) {
-      share = data ? fromRow(data as ShareRow) : undefined;
-    } else if (isMissingOrDeniedTable(error.code)) {
-      warnFallback(error);
-      share = store.shares.get(token);
-    } else {
-      throw toError(error);
-    }
-  } else {
-    share = store.shares.get(token);
-  }
+  if (!admin) return store.shares.get(token);
+  const { data, error } = await admin
+    .from("share_links")
+    .select("token, owner_hash, created_at, expires_at, revoked, from_name, questions, submissions")
+    .eq("token", token)
+    .maybeSingle();
+  if (!error) return data ? fromRow(data as ShareRow) : undefined;
+  if (!isMissingOrDeniedTable(error.code)) throw toError(error);
+  warnFallback(error);
+  return store.shares.get(token);
+}
 
+/** Why a link no longer works, or null while it does. */
+export function deadReason(share: Pick<ShareRecord, "revoked" | "expiresAt">): "revoked" | "expired" | null {
+  return isExpired(share.expiresAt) ? "expired" : share.revoked ? "revoked" : null;
+}
+
+export async function lookup(token: string): Promise<Lookup> {
+  const share = await find(token);
+  await maybePurgeExpired();
   if (!share) return { status: "missing" };
-  if (share.revoked) return { status: "revoked" };
-  if (Date.parse(share.expiresAt) < Date.now()) return { status: "expired" };
-  return { status: "ok", share };
+  const dead = deadReason(share);
+  return dead ? { status: dead } : { status: "ok", share };
 }
 
 export function isOwner(share: ShareRecord, ownerKey: string): boolean {
@@ -156,19 +188,32 @@ export function isOwner(share: ShareRecord, ownerKey: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function revoke(token: string): Promise<void> {
+/** Changes a link in the database, or in memory when there is none. */
+async function change(token: string, row: Partial<ShareRow>, inMemory: (s: ShareRecord) => void): Promise<void> {
   const admin = createAdminClient();
   if (admin) {
-    const { error } = await admin.from("share_links").update({ revoked: true }).eq("token", token);
-    if (!error) return;
-    if (isMissingOrDeniedTable(error.code)) {
-      warnFallback(error);
-    } else {
-      throw toError(error);
-    }
+    const { error } = await admin.from("share_links").update(row).eq("token", token);
+    if (error && !isMissingOrDeniedTable(error.code)) throw toError(error);
+    if (error) warnFallback(error);
   }
   const s = store.shares.get(token);
-  if (s) s.revoked = true;
+  if (s) inMemory(s);
+}
+
+/** Turns the link off and hands back its answers. Nothing is wiped yet: the owner may not have them all. */
+export async function revoke(token: string): Promise<Submission[]> {
+  await change(token, { revoked: true }, (s) => { s.revoked = true; });
+  // read after turning it off, so an answer that arrived just before is included
+  return (await find(token))?.submissions ?? [];
+}
+
+/** Wipes a dead link once its owner has the answers. Refuses while the link still works, as more could arrive. */
+export async function clearShare(token: string): Promise<boolean> {
+  const share = await find(token);
+  if (!share) return true;
+  if (!deadReason(share)) return false;
+  await change(token, { revoked: true, from_name: "", questions: [], submissions: [] }, wipeShareContent);
+  return true;
 }
 
 const WINDOW_MS = 60 * 60 * 1000;
@@ -214,28 +259,30 @@ export function allowSubmission(token: string, ip: string): boolean {
   return true;
 }
 
-export async function addSubmission(share: ShareRecord, answers: ShareAnswer[]): Promise<Submission> {
+/** Saves an answer. Null when the link stopped working in the meantime, so the client is never told it was sent. */
+export async function addSubmission(share: ShareRecord, answers: ShareAnswer[]): Promise<Submission | null> {
   const sub: Submission = { id: randomBytes(8).toString("hex"), at: new Date().toISOString(), answers };
   const admin = createAdminClient();
   if (admin) {
-    const { error } = await admin.rpc("append_share_submission", { p_token: share.token, p_submission: sub });
+    let { error } = await admin.rpc("append_share_submission", { p_token: share.token, p_submission: sub });
+    if (error && isMissingFn(error.code)) {
+      ({ error } = await admin
+        .from("share_links")
+        .update({ submissions: [...share.submissions, sub] })
+        .eq("token", share.token)
+        .eq("revoked", false)
+        .gt("expires_at", new Date().toISOString()));
+    }
     if (!error) {
-      share.submissions.push(sub);
-      return sub;
+      // the database skips a dead link without an error, so check that the answer is really there
+      const now = await find(share.token);
+      return now && !deadReason(now) && now.submissions.some((s) => s.id === sub.id) ? sub : null;
     }
-    if (isMissingFn(error.code)) {
-      const next = [...share.submissions, sub];
-      const { error: updErr } = await admin.from("share_links").update({ submissions: next }).eq("token", share.token);
-      if (updErr) throw toError(updErr);
-      share.submissions = next;
-      return sub;
-    }
-    if (isMissingOrDeniedTable(error.code)) {
-      warnFallback(error);
-    } else {
-      throw toError(error);
-    }
+    if (!isMissingOrDeniedTable(error.code)) throw toError(error);
+    warnFallback(error);
   }
-  share.submissions.push(sub);
+  const live = store.shares.get(share.token);
+  if (!live || deadReason(live)) return null;
+  live.submissions.push(sub);
   return sub;
 }

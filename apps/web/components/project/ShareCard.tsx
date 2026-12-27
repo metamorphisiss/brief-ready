@@ -7,8 +7,9 @@ import { useToast } from "@/components/ui/Toast";
 import { DEFAULT_EXPIRY_DAYS, MAX_SHARE_QUESTIONS, shareableQuestions, type Analysis } from "@/lib/engine";
 import { copyText } from "@/lib/clipboard";
 import { usePrefs } from "@/lib/prefs";
-import { setShare, type Project } from "@/lib/projects";
-import { createShareLink, revokeShareLink } from "@/lib/share/client";
+import { ingestSubmission, markShareInactive, setShare, type Project } from "@/lib/projects";
+import { createShareLink } from "@/lib/share/client";
+import { revokeShareLink } from "@/lib/share/revoke";
 
 /** Create a client link: the client answers the open questions you pick on a plain page, no account needed. */
 export function ShareCard({ project, analysis }: { project: Project; analysis: Analysis }) {
@@ -42,9 +43,18 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
 
   async function revoke() {
     if (!share) return;
-    await revokeShareLink(share.token, share.ownerKey);
-    setShare(project.id, { ...share, revoked: true });
-    toast("Link turned off");
+    setBusy(true);
+    let late = 0;
+    const off = await revokeShareLink(share.token, share.ownerKey, (subs) => {
+      for (const s of subs) if (ingestSubmission(project.id, s)) late++;
+    });
+    setBusy(false);
+    if (!off) {
+      toast("Could not turn the link off, so it may still work. Try again.");
+      return;
+    }
+    markShareInactive(project.id, share.token, "revoked");
+    toast(late ? `Link turned off. ${late} last ${late === 1 ? "answer was" : "answers were"} saved first.` : "Link turned off");
   }
 
   return (
@@ -61,7 +71,7 @@ export function ShareCard({ project, analysis }: { project: Project; analysis: A
           </p>
           <div className="flex flex-wrap gap-3">
             <Button variant="dark" onClick={() => void copyText(url).then((ok) => toast(ok ? "Link copied" : "Could not copy."))}>Copy link</Button>
-            <Button variant="outline" onClick={() => void revoke()}>Turn off link</Button>
+            <Button variant="outline" disabled={busy} onClick={() => void revoke()}>Turn off link</Button>
           </div>
         </>
       ) : all.length === 0 ? (

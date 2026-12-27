@@ -134,6 +134,25 @@ describe("share-and-answer", () => {
   });
 });
 
+describe("regression: link answers are read without the app naming the speakers", () => {
+  const first = { text: "We need a website for our bakery." };
+  const qs = shareableQuestions(analyse(first.text, { now: NOW }));
+  const answer = (nodeId: string, text: string) => {
+    const q = qs.find((x) => x.nodeId === nodeId)!;
+    const paste = { text: answersToPaste(qs, [{ questionId: q.id, text }], NOW), sourceType: "whatsapp" as const };
+    // the roles a project saved before this fix has: only the client side is named
+    return analyseMany([first, paste], { now: NOW, roles: { [CLIENT_LINK_SPEAKER]: "client" } });
+  };
+  it("a bare date answers the deadline question", () => {
+    const n = answer("deadline.date", "15 January 2026").evaluation.byId["deadline.date"];
+    expect([n.state, n.value]).toEqual(["confirmed", "2026-01-15"]);
+  });
+  it("my own question is never quoted as the client's words", () => {
+    const a = answer("pages.list", "Not decided");
+    expect(a.evaluation.nodes.filter((n) => n.evidence?.quote.startsWith("Which pages")).map((n) => n.id)).toEqual([]);
+  });
+});
+
 describe('regression: the budget question is about the budget', () => {
   it('"Budget is flexible" is asked as a budget question, not a time question', () => {
     const a = analyseMany(demo.slice(0, 1), opts);

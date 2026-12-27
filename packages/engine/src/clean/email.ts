@@ -13,6 +13,14 @@ const CLOSING = /^(best regards|kind regards|warm regards|many thanks|thanks and
 const SENT_FROM = /^sent from my\b/i;
 const DISCLAIMER = /^(this (e-?mail|message)|confidential|disclaimer|the information)/i;
 
+/** Reads like a sentence or a request, not like a name, job title, phone number or address in a signature. */
+const SAYS_SOMETHING = /\b(?:we|i|i'm|i'd|you|please|need|needs|want|also|can|could|would|will|should|must|have|budget|deadline|p\.?s)\b/i;
+const CONTACT_LINE = /@|https?:|www\.|^[+\d\s().-]+$/i;
+function hasContent(line: string): boolean {
+  const t = line.trim().replace(/\u2019/g, "'");
+  return t.split(/\s+/).length >= 2 && !CONTACT_LINE.test(t) && SAYS_SOMETHING.test(t);
+}
+
 function fromName(value: string): string {
   const v = value.trim();
   const m = /^"?([^"<]+?)"?\s*<[^>]+>$/.exec(v);
@@ -33,7 +41,8 @@ export function parseEmail(original: string): { messages: Message[]; dropped: Dr
   const blocks: Block[] = [];
   const dropped: Dropped[] = [];
   let cur: Block = { speaker: "Sender", bodyLines: [] };
-  let quoted = false; // after "On … wrote:" everything is quoted history
+  let quoted = false; // after "On … wrote:" everything is quoted history…
+  let marked = false; // …unless its lines carry ">": then a line without one is the reply
   let i = 0;
 
   const pushBlock = () => {
@@ -61,6 +70,7 @@ export function parseEmail(original: string): { messages: Message[]; dropped: Dr
         pushBlock();
         for (let k = i; k < j; k++) dropLine(lines[k], "email header");
         quoted = false;
+        marked = false;
         cur = { speaker, bodyLines: [] };
         i = j;
         continue;
@@ -81,17 +91,19 @@ export function parseEmail(original: string): { messages: Message[]; dropped: Dr
         i += 1;
       }
       quoted = true;
-      i += 1;
-      continue;
-    }
-
-    if (quoted) {
-      dropLine(l, "quoted earlier message");
+      marked = false;
       i += 1;
       continue;
     }
 
     if (t.startsWith(">")) {
+      marked = true;
+      dropLine(l, "quoted earlier message");
+      i += 1;
+      continue;
+    }
+
+    if (quoted && !marked) {
       dropLine(l, "quoted earlier message");
       i += 1;
       continue;
@@ -107,29 +119,54 @@ export function parseEmail(original: string): { messages: Message[]; dropped: Dr
   for (const b of blocks) {
     // Cut the signature: "--", a closing phrase, or "Sent from my …" through the end (if it's short).
     let cut = b.bodyLines.length;
+    const signature = new Set<Line>(); // signature lines with more of the message below them
     for (let k = 0; k < b.bodyLines.length; k++) {
       const t = b.bodyLines[k].text.trim();
       const remaining = b.bodyLines.slice(k).filter((x) => x.text.trim() !== "").length;
       if (SIG_DELIM.test(t) || SENT_FROM.test(t) || (CLOSING.test(t) && remaining <= 5) || (DISCLAIMER.test(t) && k > 0 && remaining <= 6)) {
+        // "Thanks" is not always goodbye: go on from the next line that says something
+        let more = -1;
+        if (CLOSING.test(t)) {
+          for (let j = k + 1; j < b.bodyLines.length && !DISCLAIMER.test(b.bodyLines[j].text.trim()); j++) {
+            if (hasContent(b.bodyLines[j].text)) {
+              more = j;
+              break;
+            }
+          }
+        }
+        if (more > 0) {
+          for (; k < more; k++) signature.add(b.bodyLines[k]);
+          continue;
+        }
         cut = k;
         break;
       }
     }
     for (let k = cut; k < b.bodyLines.length; k++) dropLine(b.bodyLines[k], "signature or disclaimer");
-    const kept = b.bodyLines.slice(0, cut);
-    while (kept.length && kept[0].text.trim() === "") kept.shift();
-    while (kept.length && kept[kept.length - 1].text.trim() === "") kept.pop();
-    if (kept.length === 0) continue;
-    const start = kept[0].start;
-    const end = kept[kept.length - 1].end;
-    const text = original.slice(start, end);
-    const why = noiseReason(text);
-    if (why) {
-      dropped.push({ speaker: b.speaker, text, reason: why, source: { start, end } });
-      continue;
+    for (const l of signature) dropLine(l, "signature or disclaimer");
+    // A message is one unbroken slice of the original, so what was cut out of the middle splits it.
+    const runs: Line[][] = [];
+    for (const l of b.bodyLines.slice(0, cut)) {
+      if (signature.has(l)) continue;
+      const run = runs[runs.length - 1];
+      if (run && /^\r?\n$/.test(original.slice(run[run.length - 1].end, l.start))) run.push(l);
+      else runs.push([l]);
     }
-    n += 1;
-    messages.push({ id: `m${n}`, speaker: b.speaker, role: "unknown", timestamp: b.timestamp, text, source: { start, end } });
+    for (const kept of runs) {
+      while (kept.length && kept[0].text.trim() === "") kept.shift();
+      while (kept.length && kept[kept.length - 1].text.trim() === "") kept.pop();
+      if (kept.length === 0) continue;
+      const start = kept[0].start;
+      const end = kept[kept.length - 1].end;
+      const text = original.slice(start, end);
+      const why = noiseReason(text);
+      if (why) {
+        dropped.push({ speaker: b.speaker, text, reason: why, source: { start, end } });
+        continue;
+      }
+      n += 1;
+      messages.push({ id: `m${n}`, speaker: b.speaker, role: "unknown", timestamp: b.timestamp, text, source: { start, end } });
+    }
   }
   return { messages, dropped };
 }

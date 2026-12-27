@@ -1,4 +1,6 @@
-import { nodesFor, type Evaluation } from "./tree";
+import { findCounts } from "./rules/counts";
+import { nodesFor, type Evaluation, type NodeResult } from "./tree";
+import { PAGES } from "./tree/words/pages";
 
 /* Quote, payment plan and earnings. Plain arithmetic, no AI. Every number is shown with its working. */
 
@@ -72,11 +74,57 @@ export function riskLevel(settled: number): RiskLevel {
   return settled >= 7 ? "low" : settled >= 5 ? "medium" : "high";
 }
 
-/** How many pages the client named: the comma or "and" separated list on the pages node. */
+const pageKey = (s: string) => s.toLowerCase().replace(/\s+us$/, "").replace(/\s*page$/, "").replace(/s$/, "").trim();
+const PAGE_NAMES = new Set(["home", ...PAGES.words].map(pageKey));
+const LIST_LEAD = /^.*?\bpages?\s*(?::|-|–|are\b|like\b|such as\b|should be\b|will be\b|called\b)\s*/i;
+const ASK_LEAD = /^.*\b(?:need|needs|want|wants|have|having|with|including|includes?|like|add)\s+/i;
+const NOT_A_NAME = /^(?:|etc\.?|more|others?|one|each|every|this|that|new|single|separate|web|per|same|first|main|\d+)$/i;
+
+const TURNED_DOWN = /\b(?:no|not|without|skip|dont|won't|don['’]t|doesn['’]t)\b/i;
+/** "the home page of apple.com", "our Facebook page": someone else's page. */
+const ELSEWHERE = /\bpage of\b|\b(?:facebook|instagram|insta|linkedin|google|youtube)\b/i;
+const pageName = (s: string) => pageKey(s.replace(ASK_LEAD, "").replace(/[.!?]+\s*$/, "").replace(/^\s*(?:(?:also|just|an?|the|our)\s+)+/i, "").trim());
+
+/** The pages named in one thing the client said. Only clear names count: "a contact form" is not a page. */
+function pagesIn(quote: string): string[] {
+  const isList = LIST_LEAD.test(quote);
+  const parts = quote
+    .replace(LIST_LEAD, "")
+    .replace(/\bterms\s*(?:and|&)\s*conditions\b/gi, "terms")
+    .split(/[,;/&+\n]|\band\b/i)
+    .filter((x) => !TURNED_DOWN.test(x) && !ELSEWHERE.test(x));
+  const named: string[] = [];
+  const bare: string[] = [];
+  // "Home, Menu and Contact pages": the last word covers the whole list
+  const allPages = isList || /\bpages[.!]*\s*$/i.test(quote);
+  const other: string[] = [];
+  for (const part of parts) {
+    // "contact page with a form": the name is what comes before "page"; "one page for offers": what comes after
+    const [, before, after] = /^(.*?)\bpage\b(.*)$/i.exec(part) ?? [];
+    let name = pageName(before ?? part.replace(/\s+pages\b/i, ""));
+    if (before !== undefined && NOT_A_NAME.test(name)) name = pageName(/^\s+(?:for|about)\s+(.+)$/i.exec(after)?.[1] ?? "");
+    if (NOT_A_NAME.test(name) || name.split(/\s+/).length > 3) continue;
+    if (before !== undefined || isList) named.push(name);
+    else if (PAGE_NAMES.has(name)) bare.push(name);
+    else if (!/^(?:we|i|it|they|you)\b/.test(name)) other.push(name);
+  }
+  // one bare word such as "gallery" may be a feature; a run of them is a list of pages
+  if (allPages && bare.length >= 2) return [...named, ...bare, ...other];
+  return allPages || bare.length >= 3 ? [...named, ...bare] : named;
+}
+
+/** Pages to price: the number the client gave, or else how many pages they named. 0 when they said neither. */
 export function namedPages(ev: Evaluation): number {
-  const n = ev.byId["pages.list"];
-  if (!n || n.state !== "confirmed" || !n.value) return 0;
-  return n.value.split(/,|\band\b|&/i).map((s) => s.trim()).filter(Boolean).length;
+  const count = ev.byId["pages.count"];
+  if (count?.state === "ruled_out") return 0;
+  if (count?.state === "confirmed" && count.evidence) {
+    const said = findCounts(count.evidence.quote).find((c) => c.unit === "page");
+    // "one page for the menu and one for contact" describes a page, it is not the total
+    if (said && !(said.n === 1 && /\bpage\s+(?:for|about|with|showing)\b/i.test(count.evidence.quote))) return said.n;
+  }
+  const list = ev.byId["pages.list"];
+  if (list?.state !== "confirmed") return 0;
+  return new Set(list.evidences.filter((e) => !e.quote.endsWith("?")).flatMap((e) => pagesIn(e.quote))).size;
 }
 
 const hoursByNode = (ev: Evaluation) => Object.fromEntries(nodesFor(ev.projectType).map((n) => [n.id, n.hours ?? 0]));
@@ -150,6 +198,8 @@ export interface Milestone {
   status: PayStatus;
   /** YYYY-MM-DD, when it was marked paid. */
   paidAt?: string;
+  /** YYYY-MM-DD, when you last sent a reminder for it. */
+  remindedAt?: string;
 }
 
 /** Amounts follow the percentages; the last row takes the rounding so the rows always add up to the total. */
@@ -162,10 +212,11 @@ export function priceMilestones(total: number, ms: Milestone[]): Milestone[] {
   });
 }
 
-export function defaultPlan(total: number, depositPct: number, deliveryDue?: string, newId: () => string = () => Math.random().toString(36).slice(2, 8)): Milestone[] {
+/** The deposit is due the day the quote is accepted: without a date it could never be late. */
+export function defaultPlan(total: number, depositPct: number, deliveryDue?: string, acceptedOn?: string, newId: () => string = () => Math.random().toString(36).slice(2, 8)): Milestone[] {
   const dep = Math.min(100, Math.max(0, depositPct));
   const rows: Milestone[] = [];
-  if (dep > 0) rows.push({ id: newId(), label: "Deposit", pct: dep, amount: 0, status: "planned" });
+  if (dep > 0) rows.push({ id: newId(), label: "Deposit", pct: dep, amount: 0, status: "planned", due: acceptedOn });
   if (dep < 100) rows.push({ id: newId(), label: dep > 0 ? "On delivery" : "Full payment", pct: 100 - dep, amount: 0, status: "planned", due: deliveryDue });
   return priceMilestones(total, rows);
 }
@@ -271,3 +322,68 @@ export function earnings(projects: EarnProject[], today: string): Earnings {
   return e;
 }
 
+/* ---------------- who to chase ---------------- */
+
+export interface ChaseItem {
+  projectId: string;
+  projectName: string;
+  clientName: string;
+  milestoneId: string;
+  label: string;
+  pct: number;
+  amount: number;
+  due?: string;
+  /** Whole days past the due date; 0 when it is not late. */
+  daysLate: number;
+  remindedAt?: string;
+}
+
+export interface ChaseList {
+  /** Late, and not reminded in the last few days. Oldest first. */
+  late: ChaseItem[];
+  /** Late, but you reminded them just now: give them time to answer. */
+  reminded: ChaseItem[];
+  /** Due today or in the next 7 days. */
+  soon: ChaseItem[];
+  /** Unpaid rows without a due date. They can never be late, so ask for one. */
+  undated: ChaseItem[];
+}
+
+/** After a reminder, leave them alone for this many days. */
+export const REMINDER_PAUSE_DAYS = 3;
+
+// in UTC, so a clock change never makes a day shorter
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+export function chaseList(projects: EarnProject[], today: string): ChaseList {
+  const out: ChaseList = { late: [], reminded: [], soon: [], undated: [] };
+  for (const p of projects) {
+    for (const m of p.milestones) {
+      if (m.status === "paid" || m.amount <= 0) continue;
+      const days = m.due ? daysBetween(m.due, today) : 0;
+      const item: ChaseItem = {
+        projectId: p.id, projectName: p.name, clientName: p.clientName, milestoneId: m.id, label: m.label, pct: m.pct, amount: m.amount,
+        due: m.due, daysLate: Math.max(0, days), remindedAt: m.remindedAt,
+      };
+      if (!m.due) out.undated.push(item);
+      else if (days > 0) (m.remindedAt && daysBetween(m.remindedAt, today) < REMINDER_PAUSE_DAYS ? out.reminded : out.late).push(item);
+      else if (days >= -7) out.soon.push(item);
+    }
+  }
+  const oldest = (a: ChaseItem, b: ChaseItem) => (a.due ?? "").localeCompare(b.due ?? "") || b.amount - a.amount;
+  out.late.sort(oldest);
+  out.reminded.sort(oldest);
+  out.soon.sort(oldest);
+  return out;
+}
+
+/** The points that decide when you get paid. Other open questions matter for the work, not for the money. */
+const HOLDS_UP_MONEY = ["deadline.date", "payment.terms", "revisions.rounds", "signoff.approver"];
+
+/** What is still unsettled and could hold up a payment. */
+export function stuckPoints(ev: Evaluation, stage: EarnProject["stage"]): NodeResult[] {
+  if (stage === "paid") return [];
+  return HOLDS_UP_MONEY.filter((id) => !(id === "deadline.date" && stage === "delivered"))
+    .map((id) => ev.byId[id])
+    .filter((n) => n && n.state !== "confirmed" && n.state !== "ruled_out");
+}

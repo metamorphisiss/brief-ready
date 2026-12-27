@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
-import { deleteEverything, exportAll, useProjects } from "@/lib/projects";
+import { deleteAllData } from "@/lib/deleteAll";
+import { exportAll, useProjects } from "@/lib/projects";
 import { useSyncStatus } from "@/lib/sync";
 
 /** Where the projects are kept, how to take them out, and how to remove them. */
@@ -34,13 +35,13 @@ export function DataCard() {
     <Card tone="plain" className="flex flex-col gap-4">
       <MonoLabel>Your data</MonoLabel>
       <p className="text-[0.9375rem]">
-        {count} {count === 1 ? "project is" : "projects are"} {where}. Export a copy any time. Deleting removes every project, quote and payment plan {synced ? "from your account and this browser" : "from this browser"} and cannot be undone.
+        {count} {count === 1 ? "project is" : "projects are"} {where}. Export a copy any time. Deleting removes every project, quote and payment plan {synced ? "from your account and this browser" : "from this browser"}, and the AI keys saved in this browser. Your rates and name stay. It cannot be undone.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={download}>Export everything (JSON)</Button>
         {confirming ? (
           <>
-            <Button variant="dark" onClick={() => { deleteEverything(); setConfirming(false); toast("Everything was deleted."); }}>Yes, delete everything</Button>
+            <Button variant="dark" onClick={() => { deleteAllData(); setConfirming(false); toast("Everything was deleted."); }}>Yes, delete everything</Button>
             <Button variant="outline" onClick={() => setConfirming(false)}>Keep it</Button>
           </>
         ) : (

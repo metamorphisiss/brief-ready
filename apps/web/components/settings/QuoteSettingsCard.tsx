@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { DEFAULT_QUOTE_SETTINGS, type QuoteSettings } from "@/lib/engine";
+import { isUpiId } from "@/lib/paymentReminder";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 
 const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: number; max?: number }[] = [
@@ -18,7 +19,8 @@ const FIELDS: { key: keyof QuoteSettings; label: string; hint: string; step?: nu
 
 /** The numbers behind every quote. Starting values are placeholders, not advice on what to charge. */
 export function QuoteSettingsCard() {
-  const { quote } = usePrefs();
+  const { quote, upiId } = usePrefs();
+  const badUpi = upiId.trim() !== "" && !isUpiId(upiId);
   return (
     <Card tone="cantaloupe" className="flex flex-col gap-4">
       <MonoLabel tone="cantaloupe">Quote defaults</MonoLabel>
@@ -44,6 +46,22 @@ export function QuoteSettingsCard() {
           </label>
         ))}
       </div>
+      <label className="flex max-w-sm flex-col gap-1 text-[0.9375rem] font-semibold">
+        Your UPI ID
+        <input
+          value={upiId}
+          onChange={(e) => setPrefs({ upiId: e.target.value })}
+          placeholder="name@bank"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={badUpi || undefined}
+          className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem] font-normal"
+        />
+        <span className={badUpi ? "text-[0.875rem] font-normal text-watermelon-text" : "text-[0.875rem] font-normal text-mute"}>
+          {badUpi ? "This does not look like a UPI ID, so reminders leave it out. It should be like name@bank." : "Added to payment reminders. Kept in this browser only."}
+        </span>
+      </label>
       <Button variant="outline" size="sm" className="self-start" onClick={() => setPrefs({ quote: DEFAULT_QUOTE_SETTINGS })}>Reset to the starting numbers</Button>
     </Card>
   );

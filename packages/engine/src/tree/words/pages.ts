@@ -11,7 +11,7 @@ export const PAGES: Words = {
 
 export const PAGE_COUNT: Words = {
   words: ["single page", "single-page", "one pager", "one-pager", "one page"],
-  patterns: ["\\d{1,3}\\s*(?:-|–|to)?\\s*\\d{0,3}\\s*pages?", "(?:a few|some|several|many|couple of|few|handful of|lots of|bunch of)\\s+(?:more\\s+)?pages"],
+  patterns: ["(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+pages", "\\d{1,3}\\s*(?:-|–|to)?\\s*\\d{0,3}\\s*pages?", "(?:a few|some|several|many|couple of|few|handful of|lots of|bunch of)\\s+(?:more\\s+)?pages"],
 };
 
 export const NAVIGATION: Words = { words: ["navigation", "navbar", "nav bar", "top menu", "main menu", "menu bar", "sticky header", "dropdown menu", "footer"] };
