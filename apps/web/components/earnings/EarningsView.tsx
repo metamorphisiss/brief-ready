@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { InsightsCard } from "@/components/settings/InsightsCard";
+import { InsightsCard } from "@/components/earnings/InsightsCard";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import CountUp from "@/components/reactbits/CountUp";
 import { ChaseList } from "@/components/earnings/ChaseList";

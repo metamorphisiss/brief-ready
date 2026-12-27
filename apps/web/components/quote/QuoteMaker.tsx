@@ -10,19 +10,16 @@ import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import { accountKey } from "@/lib/account";
 import { copyText } from "@/lib/clipboard";
 import { iso } from "@/lib/earnings";
 import { clean, defaultPlan, detectProjectType, detectSourceType, quoteToText, type SourceType } from "@/lib/engine";
 import { inr, lockQuote, namedPages, quoteFor } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
 import type { Project } from "@/lib/projects";
+import { clearQuoteDesk, setQuoteDesk, useQuoteDesk } from "@/lib/quoteDesk";
 import { draftProject, projectFromQuote } from "@/lib/quoteDraft";
 import { useAnalysis } from "@/lib/useAnalysis";
 import { clientNameFromRoles } from "@/lib/whoIsWho";
-
-/** The quote on screen, kept while the user visits another page (for this account only). */
-let kept: { owner: string; draft: Project } | null = null;
 
 const num = (v: string) => {
   const n = Number(v);
@@ -34,16 +31,9 @@ const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem
 /** Price a client's message without starting a project. It becomes one when the client says yes. */
 export function QuoteMaker() {
   const prefs = usePrefs();
-  const owner = accountKey("quote");
-  const [draft, setDraftState] = useState<Project | null>(() => (kept?.owner === owner ? kept.draft : null));
-  const [text, setText] = useState(() => draft?.pastes[0].text ?? "");
-  const [client, setClient] = useState(() => draft?.clientName ?? "");
+  const { text, client, draft } = useQuoteDesk();
   const [preview, setPreview] = useState(false);
-
-  const setDraft = (next: Project | null) => {
-    kept = next ? { owner, draft: next } : null;
-    setDraftState(next);
-  };
+  const setDraft = (next: Project) => setQuoteDesk({ draft: next });
 
   const sourceType: SourceType = text.trim() ? detectSourceType(text) : "plain";
   const guessedClient = clientNameFromRoles(clean(text, { sourceType }).speakers, {}, prefs.myName);
@@ -54,7 +44,7 @@ export function QuoteMaker() {
         <h1 className="font-display text-[clamp(2.5rem,4.6vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
           New quote
         </h1>
-        <p className="mt-2 text-[1.125rem] text-mute">Nothing is saved as a project until the client says yes.</p>
+        <p className="mt-2 text-[1.125rem] text-mute">It becomes a project when the client says yes. Until then it stays in this browser.</p>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -63,12 +53,12 @@ export function QuoteMaker() {
           <textarea
             id="quote-paste"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setQuoteDesk({ text: e.target.value })}
             rows={10}
             placeholder="Paste their message here…"
             className="w-full resize-y rounded-btn border border-ink/25 bg-white/70 p-4 text-[1.0625rem] leading-snug placeholder:text-mute/70 focus-visible:border-ink"
           />
-          <Field label="Client name" value={client} onChange={(e) => setClient(e.target.value)} placeholder={guessedClient || "Rohan Mehta"} />
+          <Field label="Client name" value={client} onChange={(e) => setQuoteDesk({ client: e.target.value })} placeholder={guessedClient || "Rohan Mehta"} />
           <Button variant="primary" size="lg" disabled={!text.trim() || text.length > 20000} onClick={() => setPreview(true)}>
             Work out the price
           </Button>
@@ -111,7 +101,7 @@ export function QuoteMaker() {
   );
 }
 
-function DraftQuote({ draft, onChange }: { draft: Project; onChange: (p: Project | null) => void }) {
+function DraftQuote({ draft, onChange }: { draft: Project; onChange: (p: Project) => void }) {
   const router = useRouter();
   const { toast } = useToast();
   const prefs = usePrefs();
@@ -131,7 +121,7 @@ function DraftQuote({ draft, onChange }: { draft: Project; onChange: (p: Project
     const due = analysis.evaluation.byId["deadline.date"];
     const delivery = due?.state === "confirmed" && due.value && /^\d{4}-\d{2}-\d{2}$/.test(due.value) ? due.value : undefined;
     const id = projectFromQuote(draft, lockQuote(draft, analysis, prefs.quote, now), defaultPlan(q.total, prefs.quote.depositPct, delivery, iso(new Date())));
-    onChange(null);
+    clearQuoteDesk();
     toast("Project created with this quote and its payment plan.");
     router.push(`/p/${id}`);
   }
@@ -161,7 +151,7 @@ function DraftQuote({ draft, onChange }: { draft: Project; onChange: (p: Project
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={copy}>Copy as text</Button>
         <Button variant="dark" onClick={agreed} disabled={q.total <= 0}>Client said yes → make it a project</Button>
-        <Button variant="outline" onClick={() => onChange(null)}>Clear</Button>
+        <Button variant="outline" onClick={clearQuoteDesk}>Clear</Button>
         <Link href="/settings" className="font-semibold underline underline-offset-4">Change your rates</Link>
       </div>
       {q.total > 0 ? <QuoteMessages project={draft} q={q} /> : null}

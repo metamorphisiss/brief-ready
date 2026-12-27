@@ -1,6 +1,5 @@
 import { AiSettings } from "@/components/settings/AiSettings";
 import { DataCard } from "@/components/settings/DataCard";
-import { InsightsCard } from "@/components/settings/InsightsCard";
 import { QuoteSettingsCard } from "@/components/settings/QuoteSettingsCard";
 import { MonoLabel } from "@/components/ui/Card";
 
@@ -14,7 +13,6 @@ export default function SettingsPage() {
       <div className="mt-6 flex flex-col gap-6">
         <AiSettings />
         <QuoteSettingsCard />
-        <InsightsCard />
         <DataCard />
       </div>
     </div>

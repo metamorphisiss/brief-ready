@@ -1,5 +1,6 @@
 import { clearAiCache } from "@/lib/ai/client";
 import { resetAiPrefs } from "@/lib/ai/prefs";
+import { clearQuoteDesk } from "@/lib/quoteDesk";
 import { closeProjectLinks, deleteEverything, readProjects } from "@/lib/projects";
 
 /** Settings → Delete everything: the projects, the AI keys and the saved AI answers. Your rates and name stay. */
@@ -7,6 +8,7 @@ export function deleteAllData() {
   deleteEverything();
   resetAiPrefs();
   clearAiCache();
+  clearQuoteDesk();
 }
 
 /**

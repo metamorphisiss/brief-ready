@@ -29,7 +29,7 @@ Terms change. Check each provider's current data policy before using it with cli
 
 When you are signed in, projects (including pastes, client names and contacts, quotes, payment plans, reminders and AI answers) are saved **to your account** in our database (Supabase), with a copy in your browser. Database rules let each account read only its own rows; whoever runs the database can also see them. Deleting a project removes its content and leaves an empty marker so your other devices drop their copy. Settings has an export button and a "delete everything" button, which also removes your AI keys and saved AI answers from that browser. Your AI key and your settings stay in the browser and are not saved to the account.
 
-Without sign-in set up, projects stay in the browser only. The public demo account is shared: anyone using it sees what is in it.
+A quote you are still working on under New quote stays in the browser until it becomes a project or you clear it. Without sign-in set up, projects stay in the browser only. The public demo account is shared: anyone using it sees what is in it.
 
 The server also keeps:
 - an in-memory cache of masked-payload hashes to saved AI answers (cleared on restart, 24 h at most) and daily counters per user and provider;

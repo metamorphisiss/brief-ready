@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
 import { Chip } from "@/components/ui/Chip";
 import { PlusIcon } from "@/components/ui/icons";
-import { TopNav } from "./TopNav";
+import { NewQuoteLink, TopNav } from "./TopNav";
 
 function initials(nameOrEmail: string) {
   const base = nameOrEmail.split("@")[0].trim();
@@ -23,7 +23,7 @@ export function TopBar({
       <div className="pointer-events-auto grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-full border border-line bg-card/80 py-2.5 pr-2.5 pl-6 shadow-[0_0.75rem_2rem_rgba(13,42,40,0.14)] backdrop-blur-xl md:pl-7">
         <Link href="/home" aria-label="BriefReady home" className="inline-flex items-center gap-2 font-display text-[1.625rem] font-bold tracking-[-0.04em]">
           <LogoMark />
-          <span>
+          <span className="md:max-[899px]:hidden">
             Brief<span className="text-watermelon-text">Ready</span>
           </span>
         </Link>
@@ -31,11 +31,12 @@ export function TopBar({
           <TopNav />
         </div>
         <div className="flex items-center gap-3">
+          <NewQuoteLink />
           <Link
             href="/new"
-            className="hidden min-h-11 items-center gap-2 rounded-full bg-watermelon px-5 text-[1rem] font-semibold text-ink hover:brightness-110 md:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-full bg-watermelon px-3 text-[1rem] font-semibold whitespace-nowrap text-ink hover:brightness-110 md:inline-flex lg:px-5"
           >
-            <PlusIcon width={20} height={20} />
+            <PlusIcon width={20} height={20} className="hidden lg:block" />
             New project
           </Link>
           {!user ? <Chip status="unclear" label="Preview: sign-in not set up" /> : null}

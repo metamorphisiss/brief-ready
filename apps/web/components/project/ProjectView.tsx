@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
@@ -73,6 +73,20 @@ function SubToggle<T extends string>({
 
 export function ProjectView({ id }: { id: string }) {
   const project = useProject(id);
+  const name = project?.name;
+  // The name is only known in the browser, so the server sends "Project". Next.js can write that title after
+  // this runs, so it is put right again for as long as the project is open. A layout effect stops before the next page's title goes in.
+  useLayoutEffect(() => {
+    if (!name) return;
+    const title = `${name} · BriefReady`;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const watch = new MutationObserver(apply);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [name]);
   if (project === undefined) return <p className="py-20 text-center text-mute">Loading…</p>;
   if (project === null) {
     return (

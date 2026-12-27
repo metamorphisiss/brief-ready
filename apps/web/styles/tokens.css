@@ -48,6 +48,8 @@
   /* anything on a solid bright colour reads in deep teal */
   :is(.bg-lemon, .bg-lavender, .bg-cantaloupe, .bg-watermelon) {
     --ink: var(--deep);
+    --ink-2: #143a36;
+    --on-dark: var(--cream); /* text on a dark button or label inside it */
     --mute: #1f3a36;
     --line: rgba(13, 42, 40, 0.2);
     color: var(--deep);

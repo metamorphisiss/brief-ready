@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { ChartIcon, HomeIcon, PlusIcon, RupeeIcon, SettingsIcon } from "@/components/ui/icons";
+import { ChartIcon, HomeIcon, RupeeIcon, SettingsIcon } from "@/components/ui/icons";
 
 const items = [
   { href: "/home", label: "Home", Icon: HomeIcon },
-  { href: "/quote", label: "Quote", Icon: RupeeIcon },
   { href: "/earnings", label: "Earnings", Icon: ChartIcon },
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -40,14 +39,21 @@ export function TopNav() {
   );
 }
 
-export function NewProjectPill() {
+/** Beside "New project": price a message first, before it is a project. On phones it stays in the bottom tab bar. */
+export function NewQuoteLink() {
+  const active = isActive(usePathname(), "/quote");
   return (
     <Link
-      href="/new"
-      className="hidden min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[1rem] font-semibold text-on-dark transition-colors hover:bg-ink-2 md:inline-flex"
+      href="/quote"
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        // panel-cream only for its light colours; the bar around it is dark
+        "panel-cream hidden min-h-11 items-center gap-2 rounded-full bg-paper px-3 text-[1rem] font-semibold whitespace-nowrap text-ink hover:brightness-95 focus-visible:outline-watermelon md:inline-flex lg:px-5",
+        active && "ring-2 ring-watermelon",
+      )}
     >
-      <PlusIcon width={18} height={18} />
-      New project
+      <RupeeIcon width={20} height={20} className="hidden lg:block" />
+      New quote
     </Link>
   );
 }
