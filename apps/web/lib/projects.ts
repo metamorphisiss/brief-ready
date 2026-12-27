@@ -246,13 +246,19 @@ export function setProjectsWaiting(value: boolean) {
 
 const snapshot = () => (waiting ? null : read());
 
+let storageFull = false;
+/** True while the browser would not take the latest copy: what is on screen is then only in this tab. */
+export const isStorageFull = () => storageFull;
+
 function store(next: Project[]) {
   cache = next;
   cacheKey = accountKey(KEY);
   try {
     localStorage.setItem(cacheKey, JSON.stringify(next));
+    storageFull = false;
   } catch {
-    // storage full or blocked: keep working in memory for this session
+    // storage full or blocked: keep working in memory for this session, and say so
+    storageFull = true;
   }
   listeners.forEach((l) => l());
 }
@@ -275,6 +281,10 @@ function subscribe(cb: () => void) {
 /** `null` until the browser has loaded the saved projects (and during server rendering). */
 export function useProjects(): Project[] | null {
   return useSyncExternalStore(subscribe, snapshot, () => null as Project[] | null) ?? null;
+}
+
+export function useStorageFull(): boolean {
+  return useSyncExternalStore(subscribe, isStorageFull, () => false);
 }
 
 export function useProject(id: string): Project | null | undefined {

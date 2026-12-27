@@ -32,7 +32,14 @@ Without Supabase keys the app still runs in **preview mode**: the signed-in page
    - `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_URL`: your project URL
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key (safe in the browser)
    - `SUPABASE_SECRET_KEY`: the secret key (server only; Supabase rejects it in a browser)
-4. **SQL editor:** run `supabase/migrations/0001_profiles.sql`.
+4. **SQL editor:** run the migrations in `supabase/migrations/` in order:
+   - `0001_profiles.sql` — user profiles
+   - `0002_ai_usage.sql` — daily AI usage counters and RPCs
+   - `0003_share_links.sql` — client share links and answer submission RPC
+   - `0004_service_role_grants.sql` — explicit `service_role` grants
+   - `0005_projects.sql` — synced account projects
+   - `0006_share_links_cleanup.sql` — expiry index, active-only submission check, and cleanup RPC (optional `pg_cron` comment inside)
+   - `0007_handover_packs.sql` — client handover pages
 5. **Authentication → URL configuration:** add `http://localhost:3000/auth/callback` to the redirect URLs.
 6. **Authentication → Providers:** enable Email.
 

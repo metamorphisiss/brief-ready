@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { deleteAllData, deleteAllDataWithLinks } from "@/lib/deleteAll";
-import { exportAll, useProjects } from "@/lib/projects";
+import { exportAll, useProjects, useStorageFull } from "@/lib/projects";
 import { useSyncStatus } from "@/lib/sync";
 
 /** Where the projects are kept, how to take them out, and how to remove them. */
@@ -16,9 +16,11 @@ export function DataCard() {
   const [busy, setBusy] = useState(false);
   const [failedLinks, setFailedLinks] = useState(0);
   const status = useSyncStatus();
+  const full = useStorageFull();
   const synced = status !== "off";
   const where =
-    status === "off" ? "saved in this browser, and nowhere else"
+    full && status !== "saved" && status !== "saving" ? "open in this tab, but the latest changes are not saved because this browser's storage is full"
+    : status === "off" ? "saved in this browser, and nowhere else"
     : status === "error" ? "saved in this browser, but not every change has reached your account yet"
     : "saved to your account, so you find them on any device you log in on";
   const count = projects?.length ?? 0;

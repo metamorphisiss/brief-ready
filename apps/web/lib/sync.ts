@@ -24,7 +24,12 @@ interface Journal {
   removed: string[];
 }
 
+/** In-memory fallback used only when localStorage rejects writes (e.g. quota full). */
+const memoryJournals = new Map<string, Journal>();
+
 function readJournal(key: string): Journal {
+  const unsaved = memoryJournals.get(key);
+  if (unsaved) return unsaved;
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<Journal>;
     return { dirty: saved.dirty ?? [], removed: saved.removed ?? [] };
@@ -36,8 +41,10 @@ function readJournal(key: string): Journal {
 function writeJournal(key: string, journal: Journal) {
   try {
     localStorage.setItem(key, JSON.stringify(journal));
+    memoryJournals.delete(key);
   } catch {
-    // storage full or blocked: the next load compares both copies again
+    // storage full or blocked: keep the journal in memory so edits still sync and are never overwritten
+    memoryJournals.set(key, journal);
   }
 }
 
