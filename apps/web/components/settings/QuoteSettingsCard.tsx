@@ -59,7 +59,7 @@ export function QuoteSettingsCard() {
           className="min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem] font-normal"
         />
         <span className={badUpi ? "text-[0.875rem] font-normal text-watermelon-text" : "text-[0.875rem] font-normal text-mute"}>
-          {badUpi ? "This does not look like a UPI ID, so reminders leave it out. It should be like name@bank." : "Added to payment reminders. Kept in this browser only."}
+          {badUpi ? "This does not look like a UPI ID, so reminders leave it out. It should be like name@bank." : "Added to payment reminders. Kept in this browser, unless you tick it on a handover pack."}
         </span>
       </label>
       <Button variant="outline" size="sm" className="self-start" onClick={() => setPrefs({ quote: DEFAULT_QUOTE_SETTINGS })}>Reset to the starting numbers</Button>

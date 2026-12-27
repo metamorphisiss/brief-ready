@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rolesFromPick, speakersToAsk } from "./whoIsWho.ts";
+import { clientNameFromRoles, rolesFromPick, speakersToAsk } from "./whoIsWho.ts";
 
 const chat = "[10/12/25, 9:14 am] Rohan: I need a site with a menu\n[10/12/25, 9:16 am] Priya: What budget do you have?";
 
@@ -21,4 +21,20 @@ test("a corrected misclick keeps only the last choice", () => {
 });
 test("saves nothing when nobody was picked, so the next paste asks again", () => {
   assert.deepEqual(rolesFromPick(["Rohan", "Priya"], {}), {});
+});
+test("clientNameFromRoles skips speakers marked me even when they spoke first", () => {
+  assert.equal(clientNameFromRoles(["Priya", "Rohan"], { Priya: "me", Rohan: "client" }), "Rohan");
+});
+test("clientNameFromRoles uses your saved name when roles are not picked yet", () => {
+  assert.equal(clientNameFromRoles(["Priya", "Rohan"], {}, "priya"), "Rohan");
+});
+test("clientNameFromRoles stays blank instead of guessing the first speaker of an unknown multi-speaker chat", () => {
+  assert.equal(clientNameFromRoles(["Priya", "Rohan"], {}), "");
+});
+test("clientNameFromRoles returns blank when every speaker is marked me", () => {
+  assert.equal(clientNameFromRoles(["Priya"], { Priya: "me" }), "");
+});
+test("clientNameFromRoles accepts a client who has your name, but prefers any other client", () => {
+  assert.equal(clientNameFromRoles(["Priya", "Priya S"], { Priya: "client", "Priya S": "me" }, "Priya"), "Priya");
+  assert.equal(clientNameFromRoles(["Priya", "Rohan"], { Priya: "client", Rohan: "client" }, "Priya"), "Rohan");
 });

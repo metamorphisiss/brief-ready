@@ -27,8 +27,12 @@ function addDays(ref: Date, n: number): string {
 }
 
 function addMonths(ref: Date, n: number): string {
-  const d = new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth() + n, ref.getUTCDate()));
-  return d.toISOString().slice(0, 10);
+  const totalMonths = ref.getUTCFullYear() * 12 + ref.getUTCMonth() + n;
+  const year = Math.floor(totalMonths / 12);
+  const month = totalMonths - year * 12;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Math.min(ref.getUTCDate(), lastDay);
+  return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
 }
 
 /** The next occurrence of a weekday, counting today. */

@@ -39,6 +39,16 @@ describe("dates", () => {
   it("rejects impossible dates", () => {
     expect(findDates("31 Feb", REF).filter((d) => d.kind === "exact")).toEqual([]);
   });
+  it.each([
+    [new Date(Date.UTC(2026, 0, 31)), "next month", "2026-02-28"],
+    [new Date(Date.UTC(2024, 0, 31)), "next month", "2024-02-29"],
+    [new Date(Date.UTC(2026, 2, 31)), "next month", "2026-04-30"],
+    [new Date(Date.UTC(2026, 11, 31)), "in 2 months", "2027-02-28"],
+    [new Date(Date.UTC(2026, 11, 31)), "in a couple of months", "2027-02-28"],
+  ])("clamps month overflow: %o %s → %s", (ref, text, want) => {
+    const d = findDates(text, ref, "DMY")[0];
+    expect(d?.kind === "exact" ? d.iso : null).toBe(want);
+  });
   it("gives offsets that point at the matched text", () => {
     const t = "We need it by 15th Jan please";
     const d = findDates(t, REF)[0];

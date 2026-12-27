@@ -83,17 +83,21 @@ onProjectsWritten((before, after) => {
   const dirty = new Set(journal.dirty);
   const removed = new Set(journal.removed);
   const old = new Map(before.map((p) => [p.id, p]));
+  let changed = false;
   for (const p of after) {
     if (old.get(p.id) === p) continue;
     dirty.add(p.id);
     removed.delete(p.id);
+    changed = true;
   }
   const kept = new Set(after.map((p) => p.id));
   for (const p of before) {
     if (kept.has(p.id)) continue;
     removed.add(p.id);
     dirty.delete(p.id);
+    changed = true;
   }
+  if (!changed) return;
   writeJournal(key, { dirty: [...dirty], removed: [...removed] });
   if (!connection) return;
   clearTimeout(timer);

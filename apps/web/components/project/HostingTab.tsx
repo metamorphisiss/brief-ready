@@ -8,24 +8,8 @@ import { useToast } from "@/components/ui/Toast";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import type { Analysis } from "@/lib/engine";
+import { HOSTING_ROWS, hostingSettled, hostingStatus, RENEWALS } from "@/lib/hosting";
 import { addReminder, setHostingItem, type HostingStatus, type Project } from "@/lib/projects";
-
-interface Row {
-  id: string;
-  title: string;
-  hint: string;
-  /** The decision-tree point that already answers it, if the client said something. */
-  node?: string;
-  ask: string;
-}
-
-export const HOSTING_ROWS: Row[] = [
-  { id: "domain", title: "Domain", hint: "Who buys it, which registrar, is the name chosen and is it available?", node: "hosting.domain", ask: "Do you already own a domain name, or should we buy one? If you own it, which registrar is it with?" },
-  { id: "dns", title: "DNS access", hint: "Who can change the domain's settings?", ask: "Who has access to the domain's DNS settings? If it is someone else, can you ask them to add me?" },
-  { id: "hosting", title: "Hosting and deployment", hint: "Their existing host, one you set up, or a platform. How the site gets published, and SSL.", node: "hosting.hosting", ask: "Do you already have hosting, or should I set it up for you? Where should the site be published?" },
-  { id: "email", title: "Email on the domain", hint: "Addresses like hello@theirbusiness.com: how many, and who sets them up?", ask: "Do you want email addresses on your own domain, like hello@yourbusiness.com? How many?" },
-  { id: "ownership", title: "Handover and renewal", hint: "Who owns the accounts afterwards, and when do the domain and hosting renew?", ask: "After launch, who should own the domain and hosting accounts, and when do they renew?" },
-];
 
 const STATUS: Record<HostingStatus, { chip: ChipStatus; label: string }> = {
   missing: { chip: "missing", label: "Missing" },
@@ -35,20 +19,10 @@ const STATUS: Record<HostingStatus, { chip: ChipStatus; label: string }> = {
 
 const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem]";
 
-/** The status that counts: what you set, or what the client already confirmed in their words. */
-export function hostingStatus(p: Project, a: Analysis, row: Row): HostingStatus {
-  const own = p.hosting?.[row.id]?.status;
-  if (own) return own;
-  return row.node && a.evaluation.byId[row.node]?.state === "confirmed" ? "settled" : "missing";
-}
-
-export function hostingSettled(p: Project, a: Analysis) {
-  return HOSTING_ROWS.filter((r) => hostingStatus(p, a, r) === "settled").length;
-}
-
 export function HostingTab({ project, analysis }: { project: Project; analysis: Analysis }) {
   const { toast } = useToast();
   const [renewal, setRenewal] = useState("");
+  const [renews, setRenews] = useState<string>(RENEWALS[0]);
   const settled = hostingSettled(project, analysis);
   const open = HOSTING_ROWS.filter((r) => hostingStatus(project, analysis, r) !== "settled");
 
@@ -106,11 +80,17 @@ export function HostingTab({ project, analysis }: { project: Project; analysis: 
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!renewal) return;
-                      addReminder(project.id, { date: renewal, text: "Domain renewal", kind: "renewal" });
+                      addReminder(project.id, { date: renewal, text: renews, kind: "renewal" });
                       setRenewal("");
                       toast("Renewal added to the calendar.");
                     }}
                   >
+                    <label className="flex flex-col gap-1 text-[0.875rem] text-mute">
+                      What renews
+                      <select value={renews} onChange={(e) => setRenews(e.target.value)} className={cn(field, "text-ink")}>
+                        {RENEWALS.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </label>
                     <label className="flex flex-col gap-1 text-[0.875rem] text-mute">Renewal date<input type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} className={cn(field, "text-ink")} /></label>
                     <Button type="submit" variant="outline" size="sm">Add to the calendar</Button>
                   </form>

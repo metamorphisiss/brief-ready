@@ -1,6 +1,6 @@
 import type { Analysis } from "@/lib/engine";
 import { DEFAULT_ASSET_FOLDERS, type Project } from "@/lib/projects";
-import { HOSTING_ROWS, hostingStatus } from "@/components/project/HostingTab";
+import { HOSTING_ROWS, hostingStatus } from "@/lib/hosting";
 
 export type Phase = "planning" | "building" | "revision" | "deployment";
 
@@ -60,7 +60,7 @@ export function tasksFor(p: Project, a: Analysis, includedRevisions: number): Ta
   for (const r of HOSTING_ROWS) add("deployment", `host:${r.id}`, `Sort out ${r.title.toLowerCase()}`, hostingStatus(p, a, r) === "settled");
   add("deployment", "publish", "Publish the site", moved);
   add("deployment", "final", "Final payment received", p.stage === "paid" || (plan.length > 0 && plan.every((m) => m.status === "paid")));
-  add("deployment", "handover", "Hand over accounts and files", p.stage === "paid");
+  add("deployment", "handover", "Hand over accounts and files", p.stage === "paid" || !!p.handover?.link);
 
   for (const t of p.todo?.own ?? []) out.push({ id: t.id, phase: t.phase, text: t.text, done: t.done, auto: false, own: true });
   return out;

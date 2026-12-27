@@ -75,3 +75,11 @@ The user chose the deep teal, cream and orange scheme of the landing page for th
 ## The app is dark too (supersedes the light app screens)
 
 The whole app uses the landing page's scheme: deep teal ground, cream text, bright blocks only on tiles, chips, folders and buttons. Cards are a plain raised teal; pale yellow, salmon or orange washes are not used because they turn muddy on teal. Colours and the rule that text on a bright block is deep teal live in `styles/tokens.css`.
+
+## Handover pack
+
+- **Its own link and table**, not the question link: a project can have both, and a handover page lasts 12 months instead of 14 days.
+- **A snapshot, updated by hand.** The project shows when the client's page is behind; nothing reaches the client until you press Update.
+- **Links to files, not uploads.** Only `https` links without a login in them. Files stay visible when money is still due.
+- **The builder picks fields** (`lib/handover/pack.ts`) and the server drops anything else. The early budget is left out because it would sit beside the final price. A renewal reminder shows a fixed name, never its free note.
+- **No table, no link.** With Supabase keys but without migration 0007 it refuses, instead of keeping a year-long page in memory.

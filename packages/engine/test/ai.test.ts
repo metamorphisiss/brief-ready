@@ -302,11 +302,13 @@ describe("provider adapters", () => {
     expect(h.url).not.toContain("k-gem");
     expect(h.headers["x-goog-api-key"]).toBe("k-gem");
   });
-  it("Anthropic (own key only): version and browser-access headers", () => {
-    const h = buildHttpRequest({ id: "a", label: "Anthropic", kind: "anthropic", model: "m", apiKey: "k", enabled: true, paid: true }, req);
+  it("Anthropic (own key only): version and browser-access headers, no temperature", () => {
+    const h = buildHttpRequest({ id: "a", label: "Anthropic", kind: "anthropic", model: "claude-haiku-5-5", apiKey: "k", enabled: true, paid: true }, req);
+    const b = JSON.parse(h.body);
     expect(h.headers["anthropic-version"]).toBe("2023-06-01");
     expect(h.headers["anthropic-dangerous-direct-browser-access"]).toBe("true");
-    expect(JSON.parse(h.body).system).toBe("SYS");
+    expect(b.system).toBe("SYS");
+    expect("temperature" in b).toBe(false);
   });
   it("repair turns are appended after the original user message", () => {
     const b = JSON.parse(buildHttpRequest(links[0], req, [{ role: "assistant", content: "bad" }, { role: "user", content: "again" }]).body);

@@ -18,6 +18,7 @@ import { AskAbout } from "./AskAbout";
 import { AssetsTab } from "./AssetsTab";
 import { TodoTab } from "./TodoTab";
 import { HostingTab } from "./HostingTab";
+import { HandoverBanner, HandoverTab } from "@/components/handover/HandoverTab";
 import { QuoteCard } from "./QuoteCard";
 import { boardSummary } from "@/lib/board";
 import { MessagesTab } from "./MessagesTab";
@@ -25,7 +26,7 @@ import { OriginalCard } from "./OriginalCard";
 import { PasteBar } from "./PasteBar";
 import { ProjectHeader } from "./ProjectHeader";
 import { ComingUp } from "./ComingUp";
-import { CheckIcon, FeaturesIcon, GlobeIcon, ImageIcon, MessageIcon, OverviewIcon, ClockIcon } from "@/components/ui/icons";
+import { CheckIcon, FeaturesIcon, FolderIcon, GlobeIcon, ImageIcon, MessageIcon, OverviewIcon, ClockIcon } from "@/components/ui/icons";
 import { StatusGuide } from "@/components/ui/Chip";
 import { Section } from "@/components/ui/Section";
 import { LookCard, PointsList, SummaryCard } from "./ReviewCards";
@@ -89,11 +90,13 @@ function Loaded({ project }: { project: Project }) {
           { id: "messages", label: "Messages", icon: <MessageIcon width={18} height={18} /> },
           { id: "assets", label: "Assets", icon: <ImageIcon width={18} height={18} /> },
           { id: "hosting", label: "Hosting and domain", icon: <GlobeIcon width={18} height={18} /> },
+          { id: "handover", label: "Handover", icon: <FolderIcon width={18} height={18} /> },
           { id: "history", label: "History", icon: <ClockIcon width={18} height={18} /> },
         ]}
       >
         <div className="flex flex-col gap-5">
         <ProjectHeader project={project} readiness={analysis.evaluation.readiness} ms={ms} />
+        {tab !== "handover" ? <HandoverBanner project={project} analysis={analysis} onOpen={() => setTab("handover")} /> : null}
         {tab === "overview" || tab === "features" ? <StatusGuide className="px-1" /> : null}
         {tab === "overview" ? (
           <div className="flex flex-col gap-5">
@@ -134,6 +137,8 @@ function Loaded({ project }: { project: Project }) {
         {tab === "assets" ? <AssetsTab project={project} analysis={analysis} /> : null}
 
         {tab === "hosting" ? <HostingTab project={project} analysis={analysis} /> : null}
+
+        {tab === "handover" ? <HandoverTab project={project} analysis={analysis} onOpenHosting={() => setTab("hosting")} /> : null}
         </div>
       </Tabs>
       </AiChangedContext.Provider>

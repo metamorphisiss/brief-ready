@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { createProject, deleteEverything, readProjects, setShare } from "@/lib/projects";
+import { createProject, deleteEverything, onProjectsWritten, readProjects, setShare } from "@/lib/projects";
 import { collectAll, collectAnswers } from "@/lib/share/collect";
 
 const saved = new Map();
@@ -56,4 +56,18 @@ test("never clears the server when the project is no longer here to hold the ans
   server(() => { deleteEverything(); return { ok: false, reason: "expired", submissions: [sub] }; });
   assert.equal(await collectAnswers(a, "a", "k"), 0);
   assert.deepEqual(calls, ["poll a"]);
+});
+test("polling an already-collected answer does not write projects or trigger sync", async () => {
+  const a = project("a");
+  server(() => ({ ok: true, submissions: [sub] }));
+  assert.equal(await collectAnswers(a, "a", "k"), 1);
+
+  let writes = 0;
+  onProjectsWritten(() => { writes++; });
+  try {
+    assert.equal(await collectAnswers(a, "a", "k"), 0);
+    assert.equal(writes, 0);
+  } finally {
+    onProjectsWritten(() => {});
+  }
 });

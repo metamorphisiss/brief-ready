@@ -6,16 +6,19 @@ import { Button } from "@/components/ui/Button";
 import { Card, MonoLabel } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import {
-  clean, clientSpeaker, detectProjectType, detectSourceType, DEMO_CLIENT, DEMO_FIRST_PASTE, DEMO_ME, DEMO_ROLES,
+  clean, detectProjectType, detectSourceType, DEMO_CLIENT, DEMO_FIRST_PASTE, DEMO_ME, DEMO_ROLES,
   type ProjectType, type Role, type SourceType,
 } from "@/lib/engine";
 import { TYPE_LABEL } from "@/lib/labels";
+import { usePrefs } from "@/lib/prefs";
 import { createProject } from "@/lib/projects";
+import { clientNameFromRoles } from "@/lib/whoIsWho";
 import { PreviewSheet, type PreviewResult } from "./PreviewSheet";
 
 /** Step one of a project: paste the client's first message, confirm the type, review, analyse. */
 export function NewProject() {
   const router = useRouter();
+  const prefs = usePrefs();
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [client, setClient] = useState("");
@@ -26,10 +29,12 @@ export function NewProject() {
   const detected: ProjectType = text.trim() ? detectProjectType(text) : "informational";
   const projectType = type === "auto" ? detected : type;
   const sourceType: SourceType = text.trim() ? detectSourceType(text) : "plain";
-  const guessedClient = clientSpeaker(clean(text, { sourceType }).speakers);
+  const guessedClient = clientNameFromRoles(clean(text, { sourceType }).speakers, {}, prefs.myName);
 
   function go(r: PreviewResult, demo = false) {
-    const clientName = client.trim() || (demo ? DEMO_CLIENT : guessedClient);
+    const speakers = clean(r.text, { sourceType: r.sourceType, roles: r.roles, restore: r.restore }).speakers;
+    const pickedClient = clientNameFromRoles(speakers, r.roles, prefs.myName);
+    const clientName = client.trim() || (demo ? DEMO_CLIENT : pickedClient);
     const p = createProject({
       name: name.trim() || (clientName ? `${clientName}'s project` : "Untitled project"),
       clientName,

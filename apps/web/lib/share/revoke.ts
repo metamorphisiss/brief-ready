@@ -40,3 +40,40 @@ export async function revokeShareLink(token: string, ownerKey: string, keep: (su
   await clearShareLink(token, ownerKey);
   return true;
 }
+
+export type ShareRef = {
+  token: string;
+  ownerKey: string;
+  revoked?: boolean;
+  inactiveReason?: "revoked" | "expired" | "missing";
+};
+
+/**
+ * Turns off and empties every client link belonging to `projects` that may still exist on the server.
+ * Links already marked `"missing"` are skipped; links already marked revoked get a best-effort clear.
+ * `keep` gets the answers on a link before the server's copy is cleared, and `onClosed` runs once it is off:
+ * another link may fail, and then the projects stay.
+ */
+export async function closeShareLinks<P extends { share?: ShareRef }>(
+  projects: P[],
+  hooks: { keep?: (project: P, subs: Sub[]) => void; onClosed?: (project: P, token: string) => void } = {},
+): Promise<{ failed: number; closed: number }> {
+  let failed = 0;
+  let closed = 0;
+  await Promise.all(
+    projects.map(async (p) => {
+      const s = p.share;
+      if (!s || s.inactiveReason === "missing") return;
+      if (s.revoked) {
+        await clearShareLink(s.token, s.ownerKey);
+        return;
+      }
+      const off = await revokeShareLink(s.token, s.ownerKey, (subs) => hooks.keep?.(p, subs));
+      if (off) {
+        closed++;
+        hooks.onClosed?.(p, s.token);
+      } else failed++;
+    }),
+  );
+  return { failed, closed };
+}

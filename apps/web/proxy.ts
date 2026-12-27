@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
-const PROTECTED = ["/home", "/new", "/quote", "/welcome", "/earnings", "/settings", "/p", "/styleguide"];
-const AUTH_PAGES = ["/login", "/signup"];
+const PROTECTED = ["/home", "/new", "/quote", "/welcome", "/earnings", "/settings", "/p", "/styleguide", "/reset-password"];
+const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
 
 const matches = (path: string, list: string[]) =>
   list.some((p) => path === p || path.startsWith(`${p}/`));

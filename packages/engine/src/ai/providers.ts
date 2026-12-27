@@ -97,7 +97,8 @@ export function buildHttpRequest(link: Link, req: AiRequestText, extra: ChatTurn
           // Own-key mode runs in the user's browser, which Anthropic only allows with this header.
           "anthropic-dangerous-direct-browser-access": "true",
         },
-        body: JSON.stringify({ model: link.model, max_tokens: 4096, temperature: 0, system: req.system, messages: turns }),
+        // Newer Claude models (including Haiku 5.5) reject sampling params like temperature with 400.
+        body: JSON.stringify({ model: link.model, max_tokens: 4096, system: req.system, messages: turns }),
       };
   }
 }

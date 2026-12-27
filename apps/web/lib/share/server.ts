@@ -182,7 +182,7 @@ export async function lookup(token: string): Promise<Lookup> {
   return dead ? { status: dead } : { status: "ok", share };
 }
 
-export function isOwner(share: ShareRecord, ownerKey: string): boolean {
+export function isOwner(share: Pick<ShareRecord, "ownerHash">, ownerKey: string): boolean {
   const a = sha(ownerKey);
   const b = Buffer.from(share.ownerHash, "hex");
   return a.length === b.length && timingSafeEqual(a, b);

@@ -80,6 +80,21 @@
   }
 }
 
+/* On paper (the handover page, or any screen someone prints): dark text on white. */
+@media print {
+  :root {
+    --ink: #0d2a28;
+    --paper: #ffffff;
+    --mute: #4c5f59;
+    --line: rgba(13, 42, 40, 0.2);
+    color-scheme: light;
+  }
+  .panel-cream {
+    --card: #ffffff;
+    --surface: #ffffff;
+  }
+}
+
 /* Landing page scheme (dark teal and orange), sampled from the page the user chose. Only the public landing uses it. */
 :root {
   --land-bg: #0d2a28;

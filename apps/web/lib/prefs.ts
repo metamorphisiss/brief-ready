@@ -9,7 +9,7 @@ export interface Prefs {
   channel: Channel;
   /** Signs emails. */
   myName: string;
-  /** Added to payment reminders. Stays in this browser. */
+  /** Added to payment reminders. Stays in this browser, unless the user ticks it on a handover pack. */
   upiId: string;
   /** Rates and defaults for the quote generator. */
   quote: QuoteSettings;

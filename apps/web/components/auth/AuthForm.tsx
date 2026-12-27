@@ -51,6 +51,14 @@ export function AuthForm({
           minLength={8}
           hint={isLogin ? undefined : "At least 8 characters."}
         />
+        {isLogin ? (
+          <Link
+            href="/forgot-password"
+            className="-mt-2 self-end text-[0.875rem] font-medium text-mute underline underline-offset-4 hover:text-ink"
+          >
+            Forgot password?
+          </Link>
+        ) : null}
 
         {state?.error ? (
           <p role="alert" className="text-[0.9375rem] font-medium text-watermelon-text">

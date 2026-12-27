@@ -1,7 +1,7 @@
 // Run with `npm test` in apps/web (Node's own test runner, no extra packages).
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { revokeShareLink } from "./revoke.ts";
+import { closeShareLinks, revokeShareLink } from "./revoke.ts";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -57,4 +57,41 @@ test("the link is still off when clearing fails: the answers go later, with the 
     return new Response(JSON.stringify({ ok: true, submissions: [] }));
   };
   assert.equal(await revokeShareLink("t", "k", () => {}), true);
+});
+
+test("closeShareLinks revokes and clears active links, clears revoked ones, and skips missing ones", async () => {
+  const calls = [];
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(`${body.action}:${body.token}`);
+    return new Response(JSON.stringify({ ok: true, submissions: [] }));
+  };
+  const res = await closeShareLinks([
+    {},
+    { share: { token: "gone", ownerKey: "k0", inactiveReason: "missing" } },
+    { share: { token: "active", ownerKey: "k1" } },
+    { share: { token: "expired", ownerKey: "k2", inactiveReason: "expired" } },
+    { share: { token: "off", ownerKey: "k3", revoked: true, inactiveReason: "revoked" } },
+  ]);
+  assert.deepEqual(res, { failed: 0, closed: 2 });
+  assert.equal(calls.includes("revoke:active"), true);
+  assert.equal(calls.includes("clear:active"), true);
+  assert.equal(calls.includes("revoke:expired"), true);
+  assert.equal(calls.includes("clear:expired"), true);
+  assert.equal(calls.includes("clear:off"), true);
+  assert.equal(calls.includes("revoke:off"), false);
+  assert.equal(calls.some((c) => c.endsWith(":gone")), false);
+});
+
+test("closeShareLinks reports links that could not be reached", async () => {
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.token === "fail") throw new TypeError("Failed to fetch");
+    return new Response(JSON.stringify({ ok: true, submissions: [] }));
+  };
+  const res = await closeShareLinks([
+    { share: { token: "ok", ownerKey: "k1" } },
+    { share: { token: "fail", ownerKey: "k2" } },
+  ]);
+  assert.deepEqual(res, { failed: 1, closed: 1 });
 });

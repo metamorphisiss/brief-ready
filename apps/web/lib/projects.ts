@@ -5,6 +5,8 @@ import { accountKey } from "@/lib/account";
 import type { StoredAi } from "@/lib/ai/client";
 import type { Channel, ProjectType, Role, ShareQuestion, SourceType, TopicId } from "@/lib/engine";
 import { answersToPaste, type Milestone, type Quote, type QuoteSettings, type ShareAnswer } from "@/lib/engine";
+import { closeHandovers } from "@/lib/handover/client";
+import { closeShareLinks } from "@/lib/share/revoke";
 
 export type Stage = "quote" | "active" | "delivered" | "paid";
 
@@ -115,6 +117,21 @@ export interface TodoState {
   own: { id: string; phase: TodoPhase; text: string; done: boolean }[];
 }
 
+/** What goes on the client's handover page besides what the project already holds. Never holds passwords. */
+export interface Handover {
+  files?: { id: string; name: string; url: string }[];
+  /** Where each login was handed over, not the login. */
+  logins?: { id: string; what: string; how: string; on?: string }[];
+  /** Parts left off the page. */
+  hidden?: ("agreed" | "files" | "hosting" | "payments")[];
+  note?: string;
+  fromName?: string;
+  /** Set only when the user ticks it for this pack. */
+  upiId?: string;
+  /** The page the client has. The owner key is kept with it, so it can be managed from any of your devices. */
+  link?: { token: string; ownerKey: string; expiresAt: string; updatedAt: string; sentAt?: string; /** What the page shows, to tell when it is behind. */ shown: string };
+}
+
 export interface Project {
   todo?: TodoState;
   id: string;
@@ -143,6 +160,7 @@ export interface Project {
   /** Hosting and domain checklist, by row id. Never holds passwords. */
   hosting?: Record<string, HostingItem>;
   board?: BoardItem[];
+  handover?: Handover;
   /** History entry keys (version:nodeId) of conflicts the user has settled. */
   resolved?: string[];
   demo?: boolean;
@@ -262,7 +280,15 @@ export function createProject(input: {
 }
 
 function update(id: string, fn: (p: Project) => Project) {
-  write(read().map((p) => (p.id === id ? fn(p) : p)));
+  const before = read();
+  let changed = false;
+  const next = before.map((p) => {
+    if (p.id !== id) return p;
+    const out = fn(p);
+    if (out !== p) changed = true;
+    return out;
+  });
+  if (changed) write(next);
 }
 
 export function addPaste(id: string, paste: Omit<StoredPaste, "id" | "at">, roles?: Record<string, Role>) {
@@ -290,8 +316,39 @@ export function setOverride(id: string, section: string, text: string | null) {
   });
 }
 
+/** Removes a project locally only. Prefer `deleteProjectWithShare` so its client link is turned off and cleared first. */
 export function deleteProject(id: string) {
   write(read().filter((p) => p.id !== id));
+}
+
+/**
+ * Turns off and empties the client links and handover pages of `projects`. Each one that closes is recorded
+ * straight away, with its last answers saved, because the projects stay if another one fails.
+ */
+export async function closeProjectLinks(projects: Project[]): Promise<{ failed: number; closed: number }> {
+  const [links, pages] = await Promise.all([
+    closeShareLinks(projects, {
+      keep: (p, subs) => subs.forEach((s) => ingestSubmission(p.id, s)),
+      onClosed: (p, token) => markShareInactive(p.id, token, "revoked"),
+    }),
+    closeHandovers(projects, (p, token) =>
+      update(p.id, (cur) => (cur.handover?.link?.token === token ? { ...cur, handover: { ...cur.handover, link: undefined } } : cur)),
+    ),
+  ]);
+  return { failed: links.failed + pages.failed, closed: links.closed + pages.closed };
+}
+
+/**
+ * Turns off and empties the project's client link and handover page before deleting the project.
+ * Keeps the project if either could not be confirmed off, unless `force` is true.
+ */
+export async function deleteProjectWithShare(id: string, options?: { force?: boolean }): Promise<{ deleted: boolean; failed: number }> {
+  const project = read().find((p) => p.id === id);
+  if (!project) return { deleted: false, failed: 0 };
+  const { failed } = await closeProjectLinks([project]);
+  if (failed > 0 && !options?.force) return { deleted: false, failed };
+  deleteProject(id);
+  return { deleted: true, failed };
 }
 
 export function logDraft(id: string, d: Omit<SentDraft, "id" | "at">): string {
@@ -460,6 +517,10 @@ export function removeReminder(id: string, rid: string) {
 
 export function setHostingItem(id: string, row: string, item: HostingItem) {
   update(id, (p) => ({ ...p, hosting: { ...p.hosting, [row]: item } }));
+}
+
+export function setHandover(id: string, patch: Partial<Handover>) {
+  update(id, (p) => ({ ...p, handover: { ...p.handover, ...patch } }));
 }
 
 export function setBoard(id: string, board: BoardItem[]) {

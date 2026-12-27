@@ -13,12 +13,13 @@ import { useToast } from "@/components/ui/Toast";
 import { accountKey } from "@/lib/account";
 import { copyText } from "@/lib/clipboard";
 import { iso } from "@/lib/earnings";
-import { clean, clientSpeaker, defaultPlan, detectProjectType, detectSourceType, quoteToText, type SourceType } from "@/lib/engine";
+import { clean, defaultPlan, detectProjectType, detectSourceType, quoteToText, type SourceType } from "@/lib/engine";
 import { inr, lockQuote, namedPages, quoteFor } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
 import type { Project } from "@/lib/projects";
 import { draftProject, projectFromQuote } from "@/lib/quoteDraft";
 import { useAnalysis } from "@/lib/useAnalysis";
+import { clientNameFromRoles } from "@/lib/whoIsWho";
 
 /** The quote on screen, kept while the user visits another page (for this account only). */
 let kept: { owner: string; draft: Project } | null = null;
@@ -32,6 +33,7 @@ const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem
 
 /** Price a client's message without starting a project. It becomes one when the client says yes. */
 export function QuoteMaker() {
+  const prefs = usePrefs();
   const owner = accountKey("quote");
   const [draft, setDraftState] = useState<Project | null>(() => (kept?.owner === owner ? kept.draft : null));
   const [text, setText] = useState(() => draft?.pastes[0].text ?? "");
@@ -44,7 +46,7 @@ export function QuoteMaker() {
   };
 
   const sourceType: SourceType = text.trim() ? detectSourceType(text) : "plain";
-  const guessedClient = clientSpeaker(clean(text, { sourceType }).speakers);
+  const guessedClient = clientNameFromRoles(clean(text, { sourceType }).speakers, {}, prefs.myName);
 
   return (
     <div className="flex flex-col gap-6">
@@ -91,10 +93,11 @@ export function QuoteMaker() {
         onCancel={() => setPreview(false)}
         onConfirm={(r) => {
           setPreview(false);
+          const speakers = clean(r.text, { sourceType: r.sourceType, roles: r.roles, restore: r.restore }).speakers;
           setDraft(
             draftProject({
               name: "",
-              clientName: client.trim() || guessedClient,
+              clientName: client.trim() || clientNameFromRoles(speakers, r.roles, prefs.myName),
               projectType: detectProjectType(r.text),
               roles: r.roles,
               text: r.text,
