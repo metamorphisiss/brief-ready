@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import CountUp from "@/components/reactbits/CountUp";
@@ -19,17 +19,17 @@ const SECTION_TITLE = "mt-4 font-display text-[clamp(2.125rem,4.6vw,5.5rem)] lea
 const btnPrimary = "inline-flex min-h-14 items-center justify-center rounded-btn bg-land-orange px-7 text-[1.125rem] font-bold text-land-bg transition-[filter,transform] hover:brightness-110 active:scale-[0.98]";
 const btnGhost = "inline-flex min-h-14 items-center justify-center rounded-btn border border-land-line px-7 text-[1.125rem] font-bold text-land-cream transition-colors hover:border-land-cream hover:bg-land-cream/10";
 
-/** Fade and rise when scrolled into view. */
+/** Gentle rise on scroll while always staying visible (never stuck at opacity 0). */
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const calm = useReducedMotion();
   if (calm) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -80px 0px" }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay }}
+      initial={{ y: 20 }}
+      whileInView={{ y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay }}
     >
       {children}
     </motion.div>
@@ -186,9 +186,8 @@ const CHECKS = [
 function Worked() {
   const calm = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
-  const seen = useInView(box, { once: true, margin: "0px 0px -120px 0px" });
   const [run, setRun] = useState(0);
-  const go = seen || calm;
+  const replay = run > 0 && !calm;
   const step = 0.7;
 
   return (
@@ -214,15 +213,15 @@ function Worked() {
               <motion.li
                 key={c.q}
                 className="flex items-center gap-4 py-3.5"
-                initial={calm ? false : { opacity: 0, x: -16 }}
-                animate={go ? { opacity: 1, x: 0 } : undefined}
-                transition={{ duration: 0.45, delay: 0.3 + i * step }}
+                initial={replay ? { opacity: 0, x: -16 } : false}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.45, delay: replay ? 0.3 + i * step : 0 }}
               >
                 <motion.span
                   className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[1rem] font-extrabold", c.ok ? "bg-land-mint text-land-bg" : "bg-land-orange text-land-bg")}
-                  initial={calm ? false : { scale: 0 }}
-                  animate={go ? { scale: 1 } : undefined}
-                  transition={{ type: "spring", stiffness: 400, damping: 14, delay: 0.5 + i * step }}
+                  initial={replay ? { scale: 0 } : false}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 14, delay: replay ? 0.5 + i * step : 0 }}
                 >
                   {c.ok ? "✓" : "✗"}
                 </motion.span>
@@ -238,9 +237,9 @@ function Worked() {
           </ul>
           <motion.div
             className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3"
-            initial={calm ? false : { opacity: 0, y: 16 }}
-            animate={go ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.5, delay: 0.5 + CHECKS.length * step }}
+            initial={replay ? { opacity: 0, y: 16 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: replay ? 0.5 + CHECKS.length * step : 0 }}
           >
             <span className="rounded-md bg-land-yellow px-3 py-1.5 text-[1rem] font-extrabold text-land-bg">Unclear</span>
             <span className="text-[1.125rem] text-land-cream">Asked: “Which payment methods: UPI, cards or both?”</span>
@@ -358,8 +357,8 @@ export function Landing() {
       <main className="on-dark relative min-h-dvh overflow-x-clip bg-land-bg text-land-cream">
         {/* a floating pill: detached from the top, the page scrolls underneath it */}
         <header className="page-x pointer-events-none sticky top-4 z-30 pt-4">
-          <div className="pointer-events-auto flex items-center justify-between gap-4 rounded-full border border-land-line bg-land-card/75 py-2.5 pr-2.5 pl-7 shadow-[0_0.875rem_2.5rem_rgba(0,0,0,0.35)] backdrop-blur-xl">
-            <Link href="/" className="inline-flex items-center gap-2 font-display text-[1.75rem] leading-none font-bold tracking-[-0.045em] text-land-cream">
+          <div className="pointer-events-auto flex items-center justify-between gap-1.5 rounded-full border border-land-line bg-land-card/75 py-1.5 pr-1.5 pl-3 shadow-[0_0.875rem_2.5rem_rgba(0,0,0,0.35)] backdrop-blur-xl sm:gap-4 sm:py-2.5 sm:pr-2.5 sm:pl-7">
+            <Link href="/" className="inline-flex shrink-0 items-center gap-1.5 font-display text-[1.125rem] leading-none font-bold tracking-[-0.045em] text-land-cream sm:gap-2 sm:text-[1.75rem]">
               <LogoMark />
               <span>
                 Brief<span className="text-land-orange">Ready</span>
@@ -370,9 +369,9 @@ export function Landing() {
               <a href="#privacy" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">Privacy</a>
               <a href="#how" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">How it works</a>
             </nav>
-            <div className="flex items-center gap-3 text-[1rem] font-bold sm:gap-5">
+            <div className="flex shrink-0 items-center gap-2 text-[0.875rem] font-bold sm:gap-5 sm:text-[1rem]">
               <Link href="/login" className="whitespace-nowrap text-land-cream hover:underline">Log in</Link>
-              <Link href="/signup" className="whitespace-nowrap rounded-full bg-land-orange px-4 py-3 text-land-bg transition-[filter] hover:brightness-110 sm:px-6">Get started</Link>
+              <Link href="/signup" className="whitespace-nowrap rounded-full bg-land-orange px-3 py-2 text-land-bg transition-[filter] hover:brightness-110 sm:px-6 sm:py-3">Get started</Link>
             </div>
           </div>
         </header>

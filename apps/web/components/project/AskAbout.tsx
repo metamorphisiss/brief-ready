@@ -33,13 +33,13 @@ const pill = (on: boolean) =>
  * Ask the client: the open questions on the left, the message on the right. Copy one question on
  * its own, or tick several and copy them together. Every button stays usable after copying.
  */
-export function AskAbout({ project, analysis }: { project: Project; analysis: Analysis }) {
+export function AskAbout({ project, analysis, defaultTopic }: { project: Project; analysis: Analysis; defaultTopic?: TopicId }) {
   const { toast } = useToast();
   const prefs = usePrefs();
   const counts = topicCounts(analysis);
   // default to the topic with the most blocking gaps
   const busiest = (TOPICS.filter((t) => t !== "Meet") as Exclude<TopicId, "Meet">[]).reduce((a, b) => (counts[b] > counts[a] ? b : a), "Payment" as Exclude<TopicId, "Meet">);
-  const [picked, setPicked] = useState<TopicId | null>(null);
+  const [picked, setPicked] = useState<TopicId | null>(defaultTopic ?? null);
   const topic = picked ?? busiest;
   // null until the user ticks something: then the first few open questions
   const [chosen, setChosen] = useState<string[] | null>(null);

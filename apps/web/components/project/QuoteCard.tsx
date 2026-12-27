@@ -39,10 +39,10 @@ const num = (v: string) => {
 const field = "min-h-11 rounded-btn border border-ink/25 bg-card px-3 text-[1rem]";
 
 /** Quote generator and payment plan. No AI: every number has its working beside it. */
-export function QuoteCard({ project, analysis }: { project: Project; analysis: Analysis }) {
+export function QuoteCard({ project, analysis, defaultOpen = false }: { project: Project; analysis: Analysis; defaultOpen?: boolean }) {
   const { toast } = useToast();
   const prefs = usePrefs();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [warning, setWarning] = useState<"warn" | "ask" | null>(null);
   const now = useMemo(() => new Date(), []);
   const live = useMemo(() => liveQuoteFor(project, analysis, prefs.quote, now), [project, analysis, prefs.quote, now]);
@@ -81,7 +81,7 @@ export function QuoteCard({ project, analysis }: { project: Project; analysis: A
   const patchRow = (id: string, patch: Partial<Milestone>) => savePlan(plan.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   return (
-    <Card tone="plain" className="@container flex flex-col gap-4">
+    <Card id="quote-card" tone="plain" className="@container flex scroll-mt-24 flex-col gap-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span className="flex flex-wrap items-center gap-3">
           <MonoLabel>Quote and payment plan</MonoLabel>

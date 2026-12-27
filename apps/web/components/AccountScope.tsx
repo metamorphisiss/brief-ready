@@ -7,13 +7,13 @@ import { projectsRemote } from "@/lib/supabase/projects";
 import { connectSync, disconnectSync, syncNow } from "@/lib/sync";
 
 /** The account is set while rendering, so it is in place before any child reads saved projects. */
-export function AccountScope({ id, children }: { id: string | null; children: ReactNode }) {
+export function AccountScope({ id, shared = false, children }: { id: string | null; /** The public demo login: everyone sees what is in it. */ shared?: boolean; children: ReactNode }) {
   setAccount(id);
 
   useLayoutEffect(() => {
     const remote = id ? projectsRemote(id) : null;
     if (!remote) return;
-    adoptOldProjects();
+    if (!shared) adoptOldProjects(); // projects already in this browser must not end up in front of everyone
     connectSync(remote);
     void syncNow();
     // coming back to the tab, or back online: fetch what other devices saved and send anything waiting
@@ -27,7 +27,7 @@ export function AccountScope({ id, children }: { id: string | null; children: Re
       window.removeEventListener("online", again);
       disconnectSync();
     };
-  }, [id]);
+  }, [id, shared]);
 
   return children;
 }

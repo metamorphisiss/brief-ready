@@ -5,7 +5,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { openPack } from "@/lib/handover/server";
 
 // the address is the key to the page, so it is kept from search engines and from the sites it links to
-export const metadata: Metadata = { title: "Your handover pack", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Your handover pack", description: "Your finished project: files, payments and what was agreed, in one place.", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
 
 const MESSAGE = {

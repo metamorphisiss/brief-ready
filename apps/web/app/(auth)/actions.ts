@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { resetErrorMessage, signInErrorMessage, type AuthFailure } from "@/lib/authError";
+import { isDemoAccount } from "@/lib/demoAccount";
 import { safeNext } from "@/lib/safeNext";
 import { createClient } from "@/lib/supabase/server";
 
@@ -107,7 +108,11 @@ export async function finishSetup() {
 
 export async function signOut() {
   const supabase = await createClient();
-  if (supabase) await supabase.auth.signOut();
+  if (supabase) {
+    const { data: { user } } = await supabase.auth.getUser();
+    // one visitor leaving the shared demo account must not log everyone else out
+    await supabase.auth.signOut({ scope: isDemoAccount(user?.email) ? "local" : "global" });
+  }
   redirect("/");
 }
 
@@ -155,6 +160,8 @@ export async function updatePassword(_prev: AuthState, formData: FormData): Prom
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "This reset link has expired. Request a new one." };
+
+  if (isDemoAccount(user.email)) return { error: "The demo account's password cannot be changed." };
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: error.message };

@@ -1,5 +1,7 @@
 import { AuthForm } from "@/components/auth/AuthForm";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { demoAccount } from "@/lib/demoAccount";
+import { getSupabaseEnv } from "@/lib/supabase/env";
 
 export const metadata = { title: "Log in · BriefReady" };
 
@@ -16,7 +18,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
 
   return (
     <AuthShell>
-      <AuthForm mode="login" next={next} notice={notice} />
+      <AuthForm mode="login" next={next} notice={notice} demo={getSupabaseEnv() ? demoAccount() : null} />
     </AuthShell>
   );
 }

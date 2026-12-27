@@ -5,10 +5,16 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { DEMO_REPLY_PASTE, type NodeResult } from "@/lib/engine";
+import { DEMO_REPLY_PASTE, type NodeResult, type TopicId } from "@/lib/engine";
+import { isoDay } from "@/lib/agenda";
+import { agreedExtras } from "@/lib/extras";
+import { liveQuoteFor } from "@/lib/money";
+import { pickNextAction } from "@/lib/nextAction";
+import { usePrefs } from "@/lib/prefs";
 import { addPaste, useProject, type Project } from "@/lib/projects";
 import { useAnalysis } from "@/lib/useAnalysis";
 import { AiBar } from "./AiBar";
+import { DoThisNext } from "./DoThisNext";
 import { HistoryTab } from "./HistoryTab";
 import { ShareCard } from "./ShareCard";
 import { useSharePolling } from "@/lib/share/client";
@@ -18,7 +24,7 @@ import { AskAbout } from "./AskAbout";
 import { AssetsTab } from "./AssetsTab";
 import { TodoTab } from "./TodoTab";
 import { HostingTab } from "./HostingTab";
-import { HandoverBanner, HandoverTab } from "@/components/handover/HandoverTab";
+import { HandoverTab, usePack } from "@/components/handover/HandoverTab";
 import { QuoteCard } from "./QuoteCard";
 import { boardSummary } from "@/lib/board";
 import { MessagesTab } from "./MessagesTab";
@@ -26,10 +32,43 @@ import { OriginalCard } from "./OriginalCard";
 import { PasteBar } from "./PasteBar";
 import { ProjectHeader } from "./ProjectHeader";
 import { ComingUp } from "./ComingUp";
-import { CheckIcon, FeaturesIcon, FolderIcon, GlobeIcon, ImageIcon, MessageIcon, OverviewIcon, ClockIcon } from "@/components/ui/icons";
+import { CheckIcon, FolderIcon, ImageIcon, MessageIcon, OverviewIcon } from "@/components/ui/icons";
 import { StatusGuide } from "@/components/ui/Chip";
 import { Section } from "@/components/ui/Section";
 import { LookCard, PointsList, SummaryCard } from "./ReviewCards";
+import { cn } from "@/lib/cn";
+
+function SubToggle<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: { id: T; label: string }[];
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex w-fit rounded-btn border border-ink/20 bg-card p-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={cn(
+            "min-h-9 rounded-chip px-3.5 text-[0.9375rem] font-semibold transition-colors",
+            value === o.id ? "bg-ink text-on-dark" : "text-mute hover:text-ink",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 
 export function ProjectView({ id }: { id: string }) {
@@ -49,9 +88,14 @@ export function ProjectView({ id }: { id: string }) {
 
 function Loaded({ project }: { project: Project }) {
   const { analysis, rules, ai, ms } = useAnalysis(project);
+  const prefs = usePrefs();
   const changed = useMemo(() => new Set(ai.changed), [ai.changed]);
   const { toast } = useToast();
   const [tab, setTab] = useState("overview");
+  const [scopeView, setScopeView] = useState<"todo" | "checks">("todo");
+  const [filesView, setFilesView] = useState<"assets" | "hosting">("assets");
+  const [deliveryView, setDeliveryView] = useState<"handover" | "history">("handover");
+  const [askTopic, setAskTopic] = useState<TopicId | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // the original conversation stays folded away until asked for
   const [showOriginal, setShowOriginal] = useState(false);
@@ -69,6 +113,42 @@ function Loaded({ project }: { project: Project }) {
     return [m.speaker, day].filter(Boolean).join(", ");
   };
 
+  const { behind } = usePack(project, analysis);
+  const handoverNeedsAction = project.handover?.link
+    ? behind
+    : project.stage === "delivered" || project.stage === "paid";
+
+  const now = useMemo(() => new Date(), []);
+  const liveQuote = useMemo(() => liveQuoteFor(project, analysis, prefs.quote, now), [project, analysis, prefs.quote, now]);
+  const quoteTotal = project.quote?.acceptedTotal !== undefined
+    ? project.quote.acceptedTotal + agreedExtras(project)
+    : project.quote?.locked?.quote.total ?? liveQuote.total;
+
+  const nextAction = useMemo(
+    () => pickNextAction(project, analysis, { today: isoDay(now), quoteTotal, handoverNeedsAction }),
+    [project, analysis, now, quoteTotal, handoverNeedsAction],
+  );
+
+  function runNextAction() {
+    if (nextAction.target === "messages") {
+      setAskTopic(nextAction.topic);
+      setTab("messages");
+      return;
+    }
+    if (nextAction.target === "delivery") {
+      setDeliveryView("handover");
+      setTab("delivery");
+      return;
+    }
+    if (nextAction.target === "scope") {
+      setScopeView("todo");
+      setTab("scope");
+      return;
+    }
+    setTab("overview");
+    requestAnimationFrame(() => document.getElementById("quote-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   const featureNodes = analysis.evaluation.nodes.filter((n) => n.component === 2);
   const pageNodes = analysis.evaluation.nodes.filter((n) => n.component === 1);
   const hasReply = project.pastes.length > 1;
@@ -85,60 +165,115 @@ function Loaded({ project }: { project: Project }) {
         onChange={setTab}
         items={[
           { id: "overview", label: "Overview", icon: <OverviewIcon width={18} height={18} /> },
-          { id: "todo", label: "To-do", icon: <CheckIcon width={18} height={18} /> },
-          { id: "features", label: "Features", icon: <FeaturesIcon width={18} height={18} /> },
+          { id: "scope", label: "Scope", icon: <CheckIcon width={18} height={18} /> },
           { id: "messages", label: "Messages", icon: <MessageIcon width={18} height={18} /> },
-          { id: "assets", label: "Assets", icon: <ImageIcon width={18} height={18} /> },
-          { id: "hosting", label: "Hosting and domain", icon: <GlobeIcon width={18} height={18} /> },
-          { id: "handover", label: "Handover", icon: <FolderIcon width={18} height={18} /> },
-          { id: "history", label: "History", icon: <ClockIcon width={18} height={18} /> },
+          { id: "files", label: "Files & hosting", icon: <ImageIcon width={18} height={18} /> },
+          { id: "delivery", label: "Delivery", icon: <FolderIcon width={18} height={18} /> },
         ]}
       >
         <div className="flex flex-col gap-5">
         <ProjectHeader project={project} readiness={analysis.evaluation.readiness} ms={ms} />
-        {tab !== "handover" ? <HandoverBanner project={project} analysis={analysis} onOpen={() => setTab("handover")} /> : null}
-        {tab === "overview" || tab === "features" ? <StatusGuide className="px-1" /> : null}
         {tab === "overview" ? (
           <div className="flex flex-col gap-5">
-          <div className="grid items-start gap-4 md:grid-cols-3">
-              <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
-              <SummaryCard title="Payment" tone="lavender" nodes={pick(["budget.amount", "payment.terms"])} selectedId={selectedId} onSelect={select} />
-              <SummaryCard title="Hosting" tone="lemon" nodes={pick(["hosting.hosting", "hosting.domain"])} selectedId={selectedId} onSelect={select} />
+            <DoThisNext action={nextAction} onAct={runNextAction} />
+
+            <div className="grid items-start gap-5 lg:grid-cols-[56fr_44fr]">
+              <div className="flex flex-col gap-5">
+                <div className="grid items-start gap-4 sm:grid-cols-3">
+                  <SummaryCard title="Deadline" tone="cantaloupe" nodes={pick(["deadline.date"])} selectedId={selectedId} onSelect={select} />
+                  <SummaryCard title="Payment" tone="lavender" nodes={pick(["budget.amount", "payment.terms"])} selectedId={selectedId} onSelect={select} />
+                  <SummaryCard title="Hosting" tone="lemon" nodes={pick(["hosting.hosting", "hosting.domain"])} selectedId={selectedId} onSelect={select} />
+                </div>
+                <StatusGuide className="px-1" />
+                <PointsList title="Pages and features" nodes={[...pageNodes, ...featureNodes]} selectedId={selectedId} onSelect={select} who={who} onShowOriginal={() => setShowOriginal(true)} />
+                <BriefCard project={project} analysis={analysis} />
+                <Section key={String(showOriginal)} title="Original conversation" summary="Their exact words" defaultOpen={showOriginal}>
+                  <OriginalCard analysis={analysis} selected={selected} onSelect={select} />
+                </Section>
+              </div>
+              <div className="flex flex-col gap-5 lg:self-start">
+                <QuoteCard project={project} analysis={analysis} defaultOpen />
+                <ShareCard project={project} analysis={analysis} />
+                <ComingUp project={project} analysis={analysis} />
+                <LookCard analysis={analysis} selectedId={selectedId} onSelect={select} boardNote={boardSummary(project.board)} />
+              </div>
             </div>
-          <AskAbout project={project} analysis={analysis} />
-          <div className="grid items-start gap-5 lg:grid-cols-[60fr_40fr]">
-            <div className="flex flex-col gap-6">
-              <PointsList title="Pages and features" nodes={[...pageNodes, ...featureNodes]} selectedId={selectedId} onSelect={select} who={who} onShowOriginal={() => setShowOriginal(true)} />
-              <BriefCard project={project} analysis={analysis} />
-              <Section key={String(showOriginal)} title="Original conversation" summary="Their exact words" defaultOpen={showOriginal}>
-                <OriginalCard analysis={analysis} selected={selected} onSelect={select} />
-              </Section>
-            </div>
-            <div className="flex flex-col gap-6 lg:self-start">
-              <ComingUp project={project} analysis={analysis} />
-              <ShareCard project={project} analysis={analysis} />
-              <LookCard analysis={analysis} selectedId={selectedId} onSelect={select} boardNote={boardSummary(project.board)} />
-              <QuoteCard project={project} analysis={analysis} />
-            </div>
-          </div>
           </div>
         ) : null}
 
-        {tab === "features" ? (
-          <PointsList title="Everything the tree checks" nodes={analysis.evaluation.nodes} selectedId={selectedId} onSelect={select} who={who} />
+        {tab === "scope" ? (
+          <div className="flex flex-col gap-5">
+            <SubToggle
+              label="Scope view"
+              value={scopeView}
+              onChange={setScopeView}
+              options={[
+                { id: "todo", label: "To-do" },
+                { id: "checks", label: "All checks" },
+              ]}
+            />
+            {scopeView === "todo" ? (
+              <TodoTab project={project} analysis={analysis} />
+            ) : (
+              <>
+                <StatusGuide className="px-1" />
+                <PointsList title="Everything the tree checks" nodes={analysis.evaluation.nodes} selectedId={selectedId} onSelect={select} who={who} />
+              </>
+            )}
+          </div>
         ) : null}
 
-        {tab === "todo" ? <TodoTab project={project} analysis={analysis} /> : null}
+        {tab === "messages" ? (
+          <div className="flex flex-col gap-5">
+            <AskAbout key={askTopic ?? "default"} project={project} analysis={analysis} defaultTopic={askTopic} />
+            <MessagesTab project={project} analysis={analysis} />
+          </div>
+        ) : null}
 
-        {tab === "messages" ? <MessagesTab project={project} analysis={analysis} /> : null}
+        {tab === "files" ? (
+          <div className="flex flex-col gap-5">
+            <SubToggle
+              label="Files and hosting view"
+              value={filesView}
+              onChange={setFilesView}
+              options={[
+                { id: "assets", label: "Assets" },
+                { id: "hosting", label: "Hosting and domain" },
+              ]}
+            />
+            {filesView === "assets" ? (
+              <AssetsTab project={project} analysis={analysis} />
+            ) : (
+              <HostingTab project={project} analysis={analysis} />
+            )}
+          </div>
+        ) : null}
 
-        {tab === "history" ? <HistoryTab project={project} analysis={analysis} /> : null}
-
-        {tab === "assets" ? <AssetsTab project={project} analysis={analysis} /> : null}
-
-        {tab === "hosting" ? <HostingTab project={project} analysis={analysis} /> : null}
-
-        {tab === "handover" ? <HandoverTab project={project} analysis={analysis} onOpenHosting={() => setTab("hosting")} /> : null}
+        {tab === "delivery" ? (
+          <div className="flex flex-col gap-5">
+            <SubToggle
+              label="Delivery view"
+              value={deliveryView}
+              onChange={setDeliveryView}
+              options={[
+                { id: "handover", label: "Handover" },
+                { id: "history", label: "History" },
+              ]}
+            />
+            {deliveryView === "handover" ? (
+              <HandoverTab
+                project={project}
+                analysis={analysis}
+                onOpenHosting={() => {
+                  setFilesView("hosting");
+                  setTab("files");
+                }}
+              />
+            ) : (
+              <HistoryTab project={project} analysis={analysis} />
+            )}
+          </div>
+        ) : null}
         </div>
       </Tabs>
       </AiChangedContext.Provider>

@@ -1,7 +1,7 @@
 import { ClientAnswerForm } from "@/components/share/ClientAnswerForm";
 import { lookup } from "@/lib/share/server";
 
-export const metadata = { title: "A few questions", robots: { index: false, follow: false } };
+export const metadata = { title: "A few questions", description: "A few quick questions about your project. Open the link to answer.", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const MESSAGE = {

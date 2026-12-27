@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { allowTrainingFromEnv, chainFromEnv, hasCredentials, routeAi, userDailyCapFromEnv, type FetchLike, type Link, type RouteOptions } from "@/lib/engine";
+import { aiCapFor } from "@/lib/demoAccount";
 import { clientIp } from "@/lib/http";
 import { createClient } from "@/lib/supabase/server";
 import { newAnonId, refundUserCredit, store, takeUserCredit } from "@/lib/ai/server";
@@ -29,9 +30,12 @@ export async function runHosted<T>(
 
   // who is asking: require sign-in when Supabase is configured; in preview mode key by IP (or anon cookie)
   let userId: string | null = null;
+  let email: string | undefined;
   const supabase = await createClient();
   if (supabase) {
-    userId = (await supabase.auth.getUser()).data.user?.id ?? null;
+    const { data } = await supabase.auth.getUser();
+    userId = data.user?.id ?? null;
+    email = data.user?.email;
     if (!userId) return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   }
   let anon = req.cookies.get("br_anon")?.value;
@@ -40,7 +44,7 @@ export async function runHosted<T>(
   const ip = clientIp(req);
   const who = userId ?? (ip !== "unknown" ? `ip:${ip}` : `anon:${anon}`);
 
-  const cap = userDailyCapFromEnv(process.env);
+  const cap = aiCapFor(email, userDailyCapFromEnv(process.env));
   const credit = await takeUserCredit(who, cap);
   const withCookie = (res: NextResponse) => {
     if (newAnon) res.cookies.set("br_anon", anon!, { httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });

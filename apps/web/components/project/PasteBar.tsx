@@ -27,6 +27,7 @@ export function PasteBar({
   helper?: { label: string; text: string };
 }) {
   const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
   const [type, setType] = useState<SourceType | "auto">("auto");
   const [preview, setPreview] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -48,6 +49,7 @@ export function PasteBar({
   const effective: SourceType = type === "auto" ? detected : type;
   const count = text.trim() ? clean(text, { sourceType: effective, roles: knownRoles }).messages.length : 0;
   const tooLong = text.length > MAX_PASTE;
+  const expanded = open || Boolean(text.trim()) || reading !== null || dragging;
 
   function send() {
     if (!text.trim()) return;
@@ -114,7 +116,29 @@ export function PasteBar({
         animated={false}
         className="shadow-[0_0.5rem_1.875rem_rgba(13,42,40,0.14)]"
       >
-        <div className={"flex flex-col gap-2 p-3 md:p-4 " + (dragging ? "bg-lavender/20" : "")}>
+        {!expanded ? (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              requestAnimationFrame(() => ref.current?.focus());
+            }}
+            aria-expanded={false}
+            className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left md:hidden"
+          >
+            <span className="truncate text-[0.9375rem] text-mute">Paste what your client sent…</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-chip bg-ink px-3 py-1.5 text-[0.875rem] font-semibold text-on-dark">
+              Paste
+              <ArrowRightIcon width={15} height={15} />
+            </span>
+          </button>
+        ) : null}
+        {!expanded && helper ? (
+          <button type="button" onClick={() => setText(helper.text)} className="min-h-11 w-full border-t border-line px-4 text-left text-[0.9375rem] font-semibold underline decoration-ink/30 underline-offset-4 md:hidden">
+            {helper.label}
+          </button>
+        ) : null}
+        <div className={(expanded ? "flex" : "hidden") + " flex-col gap-2 p-3 md:flex md:p-4 " + (dragging ? "bg-lavender/20" : "")}>
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="paste-type">What kind of text is this?</label>
             <select
@@ -173,6 +197,15 @@ export function PasteBar({
                 {helper.label}
               </button>
             ) : null}
+            {!text.trim() && reading === null ? (
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className={(helper ? "" : "ml-auto ") + "min-h-9 rounded-btn px-2 text-[0.875rem] font-semibold text-mute underline decoration-ink/30 underline-offset-4 hover:text-ink md:hidden"}
+              >
+                Hide
+              </button>
+            ) : null}
           </div>
           <div className="flex items-end gap-3">
             <textarea
@@ -210,6 +243,7 @@ export function PasteBar({
         onConfirm={(r) => {
           setPreview(false);
           setText("");
+          setOpen(false);
           onAnalyse({ ...r, topic: topic || undefined });
           setTopic("");
         }}

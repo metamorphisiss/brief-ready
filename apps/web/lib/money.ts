@@ -34,3 +34,9 @@ export function liveQuoteFor(p: Project, a: Analysis, settings: QuoteSettings, t
 }
 
 export { namedPages };
+
+/** For tight spaces: ₹900, ₹45.5k, ₹1.2L, ₹1.5Cr. Cut down, never rounded up, so it does not claim more than there is. */
+export function inrShort(n: number): string {
+  const [size, unit] = n >= 1e7 ? [1e7, "Cr"] : n >= 1e5 ? [1e5, "L"] : n >= 1e3 ? [1e3, "k"] : [1, ""];
+  return `₹${unit ? Math.floor((n * 10) / size) / 10 : Math.round(n)}${unit}`;
+}

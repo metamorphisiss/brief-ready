@@ -1,0 +1,1 @@
+BriefReady: a client's message with 5 pages marked as confirmed and soon marked as unclear

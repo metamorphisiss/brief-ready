@@ -8,7 +8,7 @@ import CountUp from "@/components/reactbits/CountUp";
 import { ChaseList } from "@/components/earnings/ChaseList";
 import { earnings } from "@/lib/engine";
 import { earnProjects, iso } from "@/lib/earnings";
-import { inr } from "@/lib/money";
+import { inr, inrShort } from "@/lib/money";
 import { usePrefs } from "@/lib/prefs";
 import { useProjects } from "@/lib/projects";
 import { cn } from "@/lib/cn";
@@ -25,6 +25,11 @@ function Big({ label, value, tone }: { label: string; value: number; tone: "plai
 }
 
 const monthName = (key: string) => new Date(key + "-01T00:00:00").toLocaleDateString("en-IN", { month: "short" });
+
+/** On a phone the chart scrolls sideways: start at this month, not a year ago. */
+const showLatest = (el: HTMLDivElement | null) => {
+  if (el) el.scrollLeft = el.scrollWidth;
+};
 
 /** Money, simply: what you earned, what is waiting, what is late. Everything comes from payment-plan rows. */
 export function EarningsView() {
@@ -56,15 +61,17 @@ export function EarningsView() {
 
       <Card className="flex flex-col gap-4">
         <MonoLabel>Last 12 months</MonoLabel>
-        <ol className="flex h-44 items-end gap-2" aria-label="Money received each month">
-          {e.monthly.map((m) => (
-            <li key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${monthName(m.month)}: ${inr(m.amount)}`}>
-              <span className="text-[0.875rem] text-mute">{m.amount ? inr(m.amount) : ""}</span>
-              <span className={cn("w-full rounded-t-md", m.amount ? "bg-ink" : "bg-ink/10")} style={{ height: `${m.amount ? Math.max(6, (m.amount / max) * 100) : 4}%` }} />
-              <span className="font-mono text-[0.875rem] text-mute">{monthName(m.month)}</span>
-            </li>
-          ))}
-        </ol>
+        <div ref={showLatest} className="overflow-x-auto pb-1">
+          <ol className="flex h-44 min-w-[32rem] items-end gap-2" aria-label="Money received each month">
+            {e.monthly.map((m) => (
+              <li key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${monthName(m.month)}: ${inr(m.amount)}`}>
+                <span className="whitespace-nowrap text-[0.75rem] text-mute sm:text-[0.875rem]">{m.amount ? <><span className="lg:hidden">{inrShort(m.amount)}</span><span className="hidden lg:inline">{inr(m.amount)}</span></> : ""}</span>
+                <span className={cn("w-full rounded-t-md", m.amount ? "bg-ink" : "bg-ink/10")} style={{ height: `${m.amount ? Math.max(6, (m.amount / max) * 100) : 4}%` }} />
+                <span className="whitespace-nowrap font-mono text-[0.75rem] text-mute sm:text-[0.875rem]">{monthName(m.month)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-3">

@@ -102,3 +102,8 @@ The whole app uses the landing page's scheme: deep teal ground, cream text, brig
 - **Free extras are added up.** Only you see the total, unless you tick the box to mention it.
 - **Without AI**, the rules flag new features and higher page counts, and you can add requests by hand. They miss unusual wording.
 - **Measured on 27 Dec 2026, 18 made-up messages:** Groq small 18 of 18, large 15 of 18, so comparing tries small first. The rules were adjusted on some of these same messages, so expect less on real chats.
+
+## Demo login
+
+- `DEMO_EMAIL` and `DEMO_PASSWORD` put a one-click demo login on the login page, shown in full. Everything else still needs a login.
+- Everyone shares that account, so: projects already in a visitor's browser are never moved into it, logging out ends only that visitor's session, the app refuses to change its password, and its daily AI allowance is ten times larger.

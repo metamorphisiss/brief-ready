@@ -10,10 +10,13 @@ export function AuthForm({
   mode,
   next,
   notice,
+  demo,
 }: {
   mode: "login" | "signup";
   next?: string;
   notice?: string;
+  /** A login anyone may use, shown as it is. */
+  demo?: { email: string; password: string } | null;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(
     mode === "login" ? signIn : signUp,
@@ -31,6 +34,21 @@ export function AuthForm({
           ? "Log in to see your projects."
           : "Save your projects, history and share links in one private place."}
       </p>
+
+      {demo ? (
+        <form action={action} className="mt-5 flex flex-col gap-3 rounded-card border border-line bg-white/60 p-4">
+          <p className="font-semibold">Just looking? Use the demo account</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[0.9375rem]">
+            <dt className="text-mute">Email</dt><dd className="font-mono break-all select-all">{demo.email}</dd>
+            <dt className="text-mute">Password</dt><dd className="font-mono break-all select-all">{demo.password}</dd>
+          </dl>
+          {next ? <input type="hidden" name="next" value={next} /> : null}
+          <input type="hidden" name="email" value={demo.email} />
+          <input type="hidden" name="password" value={demo.password} />
+          <Button type="submit" variant="dark" disabled={pending}>Log in with the demo account</Button>
+          <p className="text-[0.875rem] text-mute">Shared by everyone who tries it, so please do not add real client details.</p>
+        </form>
+      ) : null}
 
       {notice ? (
         <p role="alert" className="mt-5 rounded-btn bg-lemon px-4 py-3 text-[0.9375rem] font-medium text-ink">
