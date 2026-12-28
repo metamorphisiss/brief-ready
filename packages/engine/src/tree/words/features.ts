@@ -1,6 +1,6 @@
 /** What visitors can do on the site. One group per capability. */
 import { onSite } from "./context";
-import { whole, type Words } from "./types";
+import { all, whole, type Words } from "./types";
 
 // who is doing the thing: the client's customers, not the client or the freelancer
 const VISITORS = "(?:people|visitors?|users?|customers?|clients?|guests?|patients?|students?|members?|parents?|donors?|buyers?|diners?|they)";
@@ -53,11 +53,18 @@ export const PAYING: Words = {
   ],
 };
 
-export const CONTACT: Words = {
-  loose: [{ words: "forms?|chats?", when: onSite }],
-  words: ["contact form", "form", "enquiry", "enquiries", "inquiry", "inquiries", "quote request", "chat", "whatsapp button", "message us", "messages us", "whatsapp us"],
+export const ENQUIRY: Words = {
+  loose: [{ words: "forms?", when: onSite }],
+  words: ["contact form", "form", "enquiry", "enquiries", "inquiry", "inquiries", "quote request"],
+};
+
+export const CHAT: Words = {
+  loose: [{ words: "chats?", when: onSite }],
+  words: ["chat", "whatsapp button", "message us", "messages us", "whatsapp us"],
   patterns: [whole(VISITORS + "\\s+(?:can\\s+|should\\s+|to\\s+)?(?:message|whatsapp|call|reach)\\s+us")],
 };
+
+export const CONTACT: Words = all(ENQUIRY, CHAT);
 
 export const ACCOUNTS: Words = {
   loose: [{ words: "logins?|log in|sign up|signup|sign in|register|registration|memberships?", when: onSite }],

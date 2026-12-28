@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Card, MonoLabel, type Tone } from "@/components/ui/Card";
 import { ChevronDownIcon } from "@/components/ui/icons";
-import { Chip } from "@/components/ui/Chip";
+import { Chip, statusWord } from "@/components/ui/Chip";
 import { Section } from "@/components/ui/Section";
 import { formatValue, saidWords, type Analysis, type NodeResult } from "@/lib/engine";
 import { cn } from "@/lib/cn";
+import { proofOf, summaryOf } from "@/lib/proof";
 import { AiTag, usePulse } from "./aiContext";
 
 const stateToChip = (s: NodeResult["state"]) => s;
@@ -74,19 +75,7 @@ export function SummaryCard({
   onSelect: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const settled = nodes.filter((n) => n.state === "confirmed" || n.state === "ruled_out").length;
-  const main = nodes[0];
-  // one line that answers "where does this stand?"
-  const headline =
-    nodes.length > 1 && title === "Hosting"
-      ? `${settled} of ${nodes.length}`
-      : main.state === "confirmed" && main.value
-        ? formatValue(main.value)
-        : main.state === "confirmed"
-          ? "Settled"
-          : main.state === "ruled_out"
-            ? "Not needed"
-            : "Not set";
+  const { headline, isQuote, proof, status } = summaryOf(nodes, title === "Hosting");
   return (
     <Card tone={tone} className="flex flex-col gap-3 !p-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex flex-col gap-2 text-left">
@@ -94,10 +83,13 @@ export function SummaryCard({
           <MonoLabel tone={tone}>{title}</MonoLabel>
           <ChevronDownIcon width={18} height={18} className={cn("transition-transform", open && "rotate-180")} />
         </span>
-        <span className="font-display text-[1.625rem] leading-tight font-extrabold tracking-tight">{headline}</span>
-        <span className="flex gap-1.5">
-          {nodes.map((n) => (
-            <Chip key={n.id} status={n.state} />
+        <span className={cn("font-display leading-tight tracking-tight break-words", isQuote ? "line-clamp-3 text-[1.25rem] font-bold" : "text-[1.625rem] font-extrabold")}>
+          {isQuote ? `“${headline}”` : headline}
+        </span>
+        {proof ? <span className="line-clamp-2 text-[0.9375rem] break-words text-mute">“{proof}”</span> : null}
+        <span className="flex flex-wrap items-center gap-1.5">
+          {nodes.map((n, i) => (
+            <Chip key={n.id} status={n.state} label={i === 0 && status ? statusWord(n.state) : undefined} />
           ))}
         </span>
       </button>
@@ -114,6 +106,7 @@ export function SummaryCard({
 
 function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }: { n: NodeResult; open: boolean; selected: boolean; onToggle: () => void; onSelect: () => void; who?: (messageId: string) => string; onShowOriginal?: () => void }) {
   const pulse = usePulse(n.id);
+  const proof = proofOf(n);
   return (
     <li className={cn("border-b border-line last:border-b-0", pulse)}>
       <button
@@ -126,7 +119,16 @@ function PointRow({ n, open, selected, onToggle, onSelect, who, onShowOriginal }
         className="flex min-h-12 w-full items-center gap-3 rounded-btn px-2 py-2 text-left hover:bg-ink/5"
       >
         <span aria-hidden className={cn("w-3 text-xl text-mute transition-transform", open && "rotate-90")}>›</span>
-        <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">{n.label}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[1.0625rem] font-semibold">{n.label}</span>
+          {/* the open row lists every quote in full */}
+          {proof && !open ? (
+            <span className="flex gap-1.5 text-[0.9375rem] text-mute">
+              <span className="truncate">“{proof.quote}”</span>
+              {proof.more ? <span className="shrink-0">+{proof.more} more</span> : null}
+            </span>
+          ) : null}
+        </span>
         {n.value ? <span className="max-w-[45%] truncate text-[0.9375rem] text-mute">{formatValue(n.value)}</span> : null}
         <AiTag n={n} />
           <UnsureTag n={n} />

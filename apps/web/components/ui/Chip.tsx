@@ -22,6 +22,9 @@ const config: Record<ChipStatus, { label: string; dot: string }> = {
   removed: { label: "Removed", dot: "!h-1 rounded-sm bg-[var(--dot-off)]" },
 };
 
+/** The status in a word, for places that have room to say it. */
+export const statusWord = (s: ChipStatus) => config[s].label;
+
 export function StatusDot({ status, className }: { status: ChipStatus; className?: string }) {
   return <span aria-hidden className={cn("inline-block size-3.5 shrink-0 rounded-full", config[status].dot, className)} />;
 }

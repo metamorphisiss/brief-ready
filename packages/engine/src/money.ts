@@ -1,3 +1,4 @@
+import { chargedElsewhere, featureLabel } from "./featureLabel";
 import { findCounts } from "./rules/counts";
 import { nodesFor, type Evaluation, type NodeResult } from "./tree";
 import { PAGES } from "./tree/words/pages";
@@ -139,12 +140,17 @@ export function buildQuote(ev: Evaluation, input: QuoteInput): Quote {
   const pages = input.pages ?? namedPages(ev);
   if (pages > 0) lines.push({ id: "pages", label: `${pages} ${pages === 1 ? "page" : "pages"}`, working: `${pages} × ${s.pageRate}`, amount: round(pages * s.pageRate) });
 
+  const hoursFor = (id: string) => input.hoursOverride?.[id] ?? hours[id] ?? 0;
+  // a login is also "what the site must do": charge for it once, on its own line
+  const coreCovered = chargedElsewhere(ev, (id) => ev.byId[id]?.state === "confirmed" && hoursFor(id) > 0);
+
   const notIncluded: Quote["notIncluded"] = [];
   for (const n of ev.nodes) {
-    const h = input.hoursOverride?.[n.id] ?? hours[n.id] ?? 0;
-    if (n.component !== 2 || h <= 0) continue;
-    if (n.state === "confirmed") lines.push({ id: n.id, label: n.label, working: `${h} h × ${s.hourlyRate}`, amount: round(h * s.hourlyRate) });
-    else if (n.state === "unclear") notIncluded.push({ id: n.id, label: n.label, why: n.note || "Mentioned, but not specific enough to price" });
+    const h = hoursFor(n.id);
+    if (n.component !== 2 || h <= 0 || (n.id === "features.core" && coreCovered)) continue;
+    const label = n.id === "features.core" ? featureLabel(ev) : n.label;
+    if (n.state === "confirmed") lines.push({ id: n.id, label, working: `${h} h × ${s.hourlyRate}`, amount: round(h * s.hourlyRate) });
+    else if (n.state === "unclear") notIncluded.push({ id: n.id, label, why: n.note || "Mentioned, but not specific enough to price" });
   }
 
   const subtotal = lines.reduce((t, l) => t + l.amount, 0);

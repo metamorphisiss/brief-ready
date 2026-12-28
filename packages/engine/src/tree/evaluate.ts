@@ -270,6 +270,12 @@ function candidatesFor(node: TreeNode, sentences: Sentence[], now: Date, order: 
   return out;
 }
 
+/** The quote asks for this: not turned down, not a question, not undecided, and not a word that may mean something else. */
+export function mentionsPlainly(node: TreeNode, quote: string): boolean {
+  const s: Sentence = { text: quote, role: "client", messageId: "", start: 0, end: quote.length, order: 0 };
+  return candidatesFor(node, [s], new Date(0), "DMY").some((c) => !c.negated && !c.question && !c.unsure);
+}
+
 const QUESTION_START = /^(?:when|what|which|how|do you|can you|could you|should|would you|is there|are there|will you|who|where|any )\b/i;
 const BARE_NO = /^(?:no|nope|nah|not needed|no need|not required|don'?t need (?:it|that|one)|we don'?t need (?:it|that|one)|not now|not for now|skip (?:it|that))[.! ]*$/i;
 const BARE_YES = /^(?:yes|yeah|yep|yup|sure|definitely|of course|ok(?:ay)?|yes please|please)[.! ]*$/i;

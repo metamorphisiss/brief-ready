@@ -27,22 +27,22 @@ beforeEach(() => {
 });
 
 test("before it is sent, a quote follows the rates and the deadline", () => {
-  assert.equal(total(DEFAULT_QUOTE_SETTINGS, SENT), 16700);
-  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 20875);
+  assert.equal(total(DEFAULT_QUOTE_SETTINGS, SENT), 13900);
+  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 17375);
 });
 test("a sent quote keeps its price when the deadline gets close or the rates change", () => {
   send();
-  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 16700);
-  assert.equal(total(RAISED, LATER), 16700);
+  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 13900);
+  assert.equal(total(RAISED, LATER), 13900);
 });
 test("Home counts the price that was sent", () => {
   send();
-  assert.equal(earningsFor(readProjects(), RAISED, LATER).waitingOnReplies, 16700);
+  assert.equal(earningsFor(readProjects(), RAISED, LATER).waitingOnReplies, 13900);
 });
 test("accepting later records the price that was sent", () => {
   send();
   acceptQuote(id, lockQuote(project(), analysis(), RAISED, LATER), []);
-  assert.equal(project().quote.acceptedTotal, 16700);
+  assert.equal(project().quote.acceptedTotal, 13900);
 });
 test("an accepted quote keeps its lines, so they still add up to the accepted total", () => {
   acceptQuote(id, lockQuote(project(), analysis(), DEFAULT_QUOTE_SETTINGS, SENT), []);
@@ -52,15 +52,15 @@ test("Revise quote unlocks the price and takes back 'sent'", () => {
   send();
   reviseQuote(id);
   assert.equal(project().quote.sentAt, undefined);
-  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 20875);
+  assert.equal(total(DEFAULT_QUOTE_SETTINGS, LATER), 17375);
 });
 test("an accepted quote cannot be unlocked", () => {
   acceptQuote(id, lockQuote(project(), analysis(), DEFAULT_QUOTE_SETTINGS, SENT), []);
   reviseQuote(id);
-  assert.equal(total(RAISED, LATER), 16700);
+  assert.equal(total(RAISED, LATER), 13900);
 });
 test("a quote the client agreed to before it was a project keeps its lines too", () => {
   const draft = draftProject({ name: "", clientName: "Rohan", projectType: "informational", roles: {}, text: TEXT });
   id = projectFromQuote(draft, lockQuote(draft, analyseProject(draft).analysis, DEFAULT_QUOTE_SETTINGS, SENT), []);
-  assert.deepEqual([project().quote.acceptedTotal, total(RAISED, LATER)], [16700, 16700]);
+  assert.deepEqual([project().quote.acceptedTotal, total(RAISED, LATER)], [13900, 13900]);
 });

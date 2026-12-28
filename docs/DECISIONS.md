@@ -107,3 +107,8 @@ The whole app uses the landing page's scheme: deep teal ground, cream text, brig
 
 - `DEMO_EMAIL` and `DEMO_PASSWORD` put a one-click demo login on the login page, shown in full. Everything else still needs a login.
 - Everyone shares that account, so: projects already in a visitor's browser are never moved into it, logging out ends only that visitor's session, the app refuses to change its password, and its daily AI allowance is ten times larger.
+
+## Quote lines
+
+- **"What the site must do" is shown by feature name**, such as "Online ordering". Names come from a fixed list, never the client's sentence, so no personal detail gets into a quote or an AI request.
+- **A feature is charged once.** When everything the client asked for has a priced line of its own (forms, payments, login, delivery, a map, reviews), the general line is left out. Quotes already sent or accepted keep their price.
