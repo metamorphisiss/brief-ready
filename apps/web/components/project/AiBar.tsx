@@ -72,7 +72,7 @@ export function AiBar({ project, rules, ai, unsure }: { project: Project; rules:
 
   return (
     <Card tone="plain" className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 grow basis-full sm:basis-0">
         <p className="text-[0.9375rem]" aria-live="polite">
           {busy ? <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-watermelon" aria-hidden /> : null}
           {line}{" "}

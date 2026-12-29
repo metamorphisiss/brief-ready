@@ -9,6 +9,8 @@ import { addReminder, useProjects, type ReminderKind, type Stage } from "@/lib/p
 import { useToast } from "@/components/ui/Toast";
 import { earningsFor } from "@/lib/earnings";
 import { useCollectAll } from "@/lib/share/client";
+import { inr, inrShort } from "@/lib/money";
+import { usePhone } from "@/lib/useMedia";
 import { usePrefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/Button";
 import { analyseProject } from "@/lib/useAnalysis";
@@ -18,15 +20,21 @@ import { FolderCard, NewTile } from "./FolderCard";
 const STAGES: Stage[] = ["quote", "active", "delivered", "paid"];
 const STAGE_LABEL: Record<Stage, string> = { quote: "Quote", active: "Active", delivered: "Delivered", paid: "Paid" };
 
-function Stat({ label, value, money, tone }: { label: string; value: number; money?: boolean; tone: string }) {
+/** One number. `wide` lets an odd last card fill its row on a phone, laid out as a single line. */
+function Stat({ label, value, money, tone, wide }: { label: string; value: number; money?: boolean; tone: string; wide?: boolean }) {
+  const phone = usePhone();
   return (
-    <div className={cn("relative overflow-hidden rounded-panel p-6", tone)}>
+    <div className={cn("relative flex h-full flex-col justify-between overflow-hidden rounded-card px-3.5 py-3 md:rounded-panel md:px-5 md:py-4", wide && "max-md:col-span-2 max-md:flex-row max-md:items-center", tone)}>
       {/* the same soft circles as the landing page's call-to-action */}
-      <span aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-black/10" style={{ animation: "land-bob 5s ease-in-out infinite" }} />
-      <span aria-hidden className="absolute right-16 -bottom-12 size-24 rounded-full bg-black/10" style={{ animation: "land-bob 6s ease-in-out 1s infinite" }} />
-      <p className="mono-label relative !text-[0.875rem] !text-ink">{label}</p>
-      <p className="relative mt-3 font-display text-[clamp(2.75rem,4.4vw,5rem)] leading-none font-extrabold tracking-[-0.04em]">
-        <CountUp key={value} to={value} from={0} duration={0.8} trigger="load" prefix={money ? "₹" : ""} separator="," />
+      {phone ? null : (
+        <>
+          <span aria-hidden className="absolute -top-12 -right-8 size-28 rounded-full bg-black/10" style={{ animation: "land-bob 5s ease-in-out infinite" }} />
+          <span aria-hidden className="absolute right-16 -bottom-14 size-24 rounded-full bg-black/10" style={{ animation: "land-bob 6s ease-in-out 1s infinite" }} />
+        </>
+      )}
+      <p className="mono-label relative !text-[0.8125rem] !text-ink md:!text-[0.875rem]">{label}</p>
+      <p className={cn("relative font-display text-[clamp(1.25rem,6.6vw,1.625rem)] leading-none font-extrabold tracking-[-0.04em] md:mt-2 md:text-[clamp(2rem,3vw,3.5rem)]", !wide && "mt-1.5")}>
+        {phone ? (money ? (value >= 1_000_000 ? inrShort(value) : inr(value)) : value) : <CountUp key={value} to={value} from={0} duration={0.8} trigger="load" prefix={money ? "₹" : ""} separator="," />}
       </p>
     </div>
   );
@@ -129,24 +137,25 @@ export function HomeView() {
   const openQs = rows.reduce((n, r) => n + r.openQuestions, 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-3">
-        <h1 className="font-display text-[clamp(2.5rem,4.6vw,5.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+    <div className="flex flex-col gap-4 md:gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 md:pt-2">
+        <h1 className="font-display text-[clamp(2.125rem,3.6vw,4.5rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
           Today
         </h1>
-        <p className="text-[1.125rem] text-mute">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
+        <p className="text-[1rem] text-mute md:text-[1.125rem]">Across {rows.length} {rows.length === 1 ? "project" : "projects"}</p>
       </div>
 
-      <section aria-label="Money strip" className={cn("grid gap-4 sm:grid-cols-3", money.atRisk > 0 && "sm:grid-cols-2 lg:grid-cols-4")}>
+      <section aria-label="Money strip" className={cn("grid grid-cols-2 gap-2.5 md:gap-4", money.atRisk > 0 ? "lg:grid-cols-4" : "md:grid-cols-3")}>
         <Stat tone="bg-watermelon" label="Waiting on replies" value={money.waitingOnReplies} money />
         <Stat tone="bg-cantaloupe" label="Due this week" value={money.dueThisWeek} money />
-        <Stat tone="bg-lavender" label="Open questions" value={openQs} />
+        <Stat tone="bg-lavender" label="Open questions" value={openQs} wide={money.atRisk <= 0} />
         {money.atRisk > 0 ? <Link href="/earnings" aria-label="Late payments: see who to chase" className="rounded-panel"><Stat tone="bg-cantaloupe" label="Late payments · chase" value={money.atRisk} money /></Link> : null}
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-        <div className="flex flex-col gap-5 lg:self-stretch">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+        <div className="flex min-w-0 flex-col gap-3 md:gap-4">
+          {/* one row that scrolls sideways on a phone, instead of wrapping onto a second line */}
+          <div className="flex items-center gap-2 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] md:flex-wrap">
             {(["all", ...STAGES] as const).map((s) => {
               const n = s === "all" ? rows.length : rows.filter((r) => r.project.stage === s).length;
               return (
@@ -155,26 +164,28 @@ export function HomeView() {
                   type="button"
                   aria-pressed={filter === s}
                   onClick={() => setFilter(s)}
-                  className={cn("min-h-11 rounded-full border px-5 text-[1rem] font-semibold transition-colors", filter === s ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink")}
+                  className={cn("min-h-11 shrink-0 rounded-full border px-4 text-[0.9375rem] font-semibold transition-colors md:px-5 md:text-[1rem]", filter === s ? "border-watermelon bg-watermelon text-ink" : "border-ink/25 bg-card hover:border-ink")}
                 >
                   {s === "all" ? "All" : STAGE_LABEL[s]} {n}
                 </button>
               );
             })}
-            <span className="ml-auto text-[1rem] text-mute">Needs attention first</span>
+            <span className="ml-auto hidden text-[1rem] text-mute md:inline">Needs attention first</span>
           </div>
-          <div className={cn("grid flex-1 auto-rows-fr grid-cols-[minmax(0,1fr)] gap-5", rows.length > 0 && "md:grid-cols-2 min-[1700px]:grid-cols-3")}>
+          <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3 md:auto-rows-fr md:gap-4", rows.length > 0 && "md:grid-cols-2 min-[1700px]:grid-cols-3")}>
             {shown.map((r) => <FolderCard key={r.project.id} row={r} />)}
             <NewTile empty={rows.length === 0} />
           </div>
         </div>
 
-        <aside className="flex flex-col gap-5">
+        {/* tablet: calendar and agenda side by side; phone and laptop: one column */}
+        <aside className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-[minmax(0,1fr)]">
           <CalendarCard events={events} today={today} selected={day} onSelect={(d) => setDay((cur) => (cur === d ? null : d))} />
+          <div className="flex min-w-0 flex-col gap-3 md:gap-4">
           {day ? <AddReminder date={day} projects={projects.map((p) => ({ id: p.id, name: p.name }))} onDone={() => setDay(null)} /> : null}
-          <section aria-label="Agenda" className="flex flex-col gap-4 panel-cream rounded-card border border-line p-5">
+          <section aria-label="Agenda" className="flex flex-col gap-4 panel-cream rounded-card border border-line p-4 md:p-5">
             {overdue.length + week.length === 0 ? (
-              <p className="text-[1rem] text-mute">Nothing due this week. Dates appear here when a deadline is confirmed or you mark a message as sent.</p>
+              <p className="text-[0.9375rem] text-mute">Nothing due this week. Dates appear here when a deadline is confirmed or you mark a message as sent.</p>
             ) : (
               <>
                 <AgendaGroup title="Overdue" items={overdue} />
@@ -183,6 +194,7 @@ export function HomeView() {
             )}
           </section>
           <Legend />
+          </div>
         </aside>
       </div>
     </div>

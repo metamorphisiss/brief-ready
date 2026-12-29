@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { motion, useMotionValue, useSpring } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import CountUp from "@/components/reactbits/CountUp";
@@ -9,6 +9,7 @@ import Magnet from "@/components/reactbits/Magnet";
 import TextLoop from "@/components/reactbits/TextLoop";
 import { LogoMark } from "@/components/Logo";
 import { cn } from "@/lib/cn";
+import { useCalm } from "@/lib/useMedia";
 import { HeroArt } from "./HeroArt";
 import { MaskArt, NoAiArt, QuoteArt } from "./PrivacyArt";
 
@@ -21,7 +22,7 @@ const btnGhost = "inline-flex min-h-14 items-center justify-center rounded-btn b
 
 /** Gentle rise on scroll while always staying visible (never stuck at opacity 0). */
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   if (calm) return <div className={className}>{children}</div>;
   return (
     <motion.div
@@ -37,7 +38,7 @@ function Reveal({ children, delay = 0, className }: { children: ReactNode; delay
 }
 
 function Letters({ text, className, delay = 0 }: { text: string; className?: string; delay?: number }) {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   return (
     <span className={className} aria-label={text}>
       {[...text].map((ch, i) => (
@@ -57,7 +58,7 @@ function Letters({ text, className, delay = 0 }: { text: string; className?: str
 }
 
 function Hero() {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   const rx = useMotionValue(0);
   const ry = useMotionValue(0);
   const px = useSpring(rx, { stiffness: 60, damping: 18 });
@@ -184,7 +185,7 @@ const CHECKS = [
 ] as const;
 
 function Worked() {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   const box = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
   const replay = run > 0 && !calm;
@@ -352,6 +353,7 @@ function FinalCta() {
 }
 
 export function Landing() {
+  const calm = useCalm();
   return (
     <ClickSpark sparkColor={["#ff5c2e", "#8fe3b7", "#f3c94b"]} sparkCount={9} sparkSize={12} sparkRadius={26} duration={650}>
       <main className="on-dark relative min-h-dvh overflow-x-clip bg-land-bg text-land-cream">
@@ -360,14 +362,15 @@ export function Landing() {
           <div className="pointer-events-auto flex items-center justify-between gap-1.5 rounded-full border border-land-line bg-land-card/75 py-1.5 pr-1.5 pl-3 shadow-[0_0.875rem_2.5rem_rgba(0,0,0,0.35)] backdrop-blur-xl sm:gap-4 sm:py-2.5 sm:pr-2.5 sm:pl-7">
             <Link href="/" className="inline-flex shrink-0 items-center gap-1.5 font-display text-[1.125rem] leading-none font-bold tracking-[-0.045em] text-land-cream sm:gap-2 sm:text-[1.75rem]">
               <LogoMark />
-              <span>
+              {/* only the mark on the narrowest phones, where the name does not fit beside the buttons */}
+              <span className="max-[339px]:sr-only">
                 Brief<span className="text-land-orange">Ready</span>
               </span>
             </Link>
-            <nav aria-label="Page" className="hidden items-center gap-2 text-[1rem] font-semibold text-land-mute md:flex">
-              <a href="#features" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">Features</a>
-              <a href="#privacy" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">Privacy</a>
-              <a href="#how" className="rounded-full px-5 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream">How it works</a>
+            <nav aria-label="Page" className="hidden items-center gap-2 text-[1rem] font-semibold whitespace-nowrap text-land-mute min-[900px]:flex">
+              <a href="#features" className="rounded-full px-3 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream lg:px-5">Features</a>
+              <a href="#privacy" className="rounded-full px-3 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream lg:px-5">Privacy</a>
+              <a href="#how" className="rounded-full px-3 py-2.5 transition-colors hover:bg-land-cream/10 hover:text-land-cream lg:px-5">How it works</a>
             </nav>
             <div className="flex shrink-0 items-center gap-2 text-[0.875rem] font-bold sm:gap-5 sm:text-[1rem]">
               <Link href="/login" className="whitespace-nowrap text-land-cream hover:underline">Log in</Link>
@@ -375,7 +378,8 @@ export function Landing() {
             </div>
           </div>
         </header>
-        <Hero />
+        {/* remounted when calm changes, so nothing is left in its hidden starting state */}
+        <Hero key={String(calm)} />
         <Steps />
         <Marquee />
         <Privacy />

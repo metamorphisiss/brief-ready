@@ -4,10 +4,11 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { PlusIcon } from "@/components/ui/icons";
-import { CalendarIcon, ClockIcon } from "@/components/ui/icons";
+import { CalendarIcon, ClockIcon, FolderIcon } from "@/components/ui/icons";
 import { DemoTag } from "@/components/ui/Chip";
 import { cn } from "@/lib/cn";
 import { TYPE_LABEL } from "@/lib/labels";
+import { usePhone } from "@/lib/useMedia";
 import type { ProjectRow } from "@/lib/agenda";
 import type { Stage } from "@/lib/projects";
 
@@ -23,12 +24,12 @@ export const STAGE: Record<Stage, { label: string; chip: string; card: string; f
 
 const dateLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
-/** Eight small bars, one per part of the brief. Filled = settled. */
-export function Segments({ settled, total }: { settled: number; total: number }) {
+/** Eight small bars, one per part of the brief. Filled = settled. `fluid` shrinks them to the space there is. */
+export function Segments({ settled, total, fluid }: { settled: number; total: number; fluid?: boolean }) {
   return (
     <div className="flex gap-1.5" aria-hidden>
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-2 w-7 rounded-full", i < settled ? "bg-ink-3" : "bg-ink/15")} />
+        <span key={i} className={cn("h-2 rounded-full", fluid ? "max-w-7 flex-1" : "w-7", i < settled ? "bg-ink-3" : "bg-ink/15")} />
       ))}
     </div>
   );
@@ -46,6 +47,7 @@ export function FolderCard({ row }: { row: ProjectRow }) {
   const { project: p, analysis: a, next, openQuestions } = row;
   const r = a.evaluation.readiness;
   const [hover, setHover] = useState(false);
+  const phone = usePhone();
   const stage = STAGE[p.stage];
   // the papers that slide out of the folder: what is still open
   const papers = a.evaluation.nodes
@@ -61,31 +63,47 @@ export function FolderCard({ row }: { row: ProjectRow }) {
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
       className={cn(
-        "panel-cream group relative flex min-h-[11rem] flex-col gap-3 rounded-card border border-ink/15 p-5 pt-6 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/50",
+        "panel-cream group relative flex flex-col gap-3 rounded-card border border-ink/15 p-4 transition-[transform,border-color] duration-200 hover:border-ink/50 md:p-5 md:hover:-translate-y-0.5",
         stage.card,
       )}
     >
-      <div className="flex items-start gap-4">
-        <div className="relative z-10 min-w-0 flex-1">
+      <div className="relative z-10 flex items-start gap-3">
+        {/* phones: a small still folder in the stage colour. Wider screens get the moving one below. */}
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-btn border border-ink/15 text-ink md:hidden" style={{ backgroundColor: stage.folder }}>
+          <FolderIcon width={24} height={24} />
+        </span>
+        <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate font-display text-[1.375rem] leading-tight font-bold tracking-tight">{p.name}</h3>
+            <h3 title={p.name} className="line-clamp-2 min-w-0 break-words font-display text-[1.1875rem] leading-tight font-bold tracking-tight md:text-[1.375rem]">{p.name}</h3>
             {p.sampleDay ? <DemoTag className="ml-auto" /> : null}
             <span className={cn("shrink-0 rounded-full px-3 py-1 text-[0.875rem] font-semibold", row.overdue ? "bg-watermelon text-ink" : stage.chip)}>
               {row.overdue ? "Overdue" : stage.label}
             </span>
           </div>
-          <p className="truncate text-[1rem] text-mute">{p.clientName || "No client name"} · {TYPE_LABEL[p.projectType]}</p>
+          <p className="truncate text-[0.9375rem] text-mute md:text-[1rem]">{p.clientName || "No client name"} · {TYPE_LABEL[p.projectType]}</p>
         </div>
       </div>
-      {/* the folder is the centrepiece: hover it to fan out what is still open */}
-      <div className="grid min-h-[11.875rem] flex-1 place-items-center">
-        <div className="pointer-events-none relative">
+      <div className="mt-auto flex items-end gap-5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Segments settled={r.settled} total={r.total} fluid />
+          <p className="text-[0.9375rem] md:text-[1rem]">
+            {r.settled} of {r.total} settled
+            {openQuestions ? <> · <b className="font-semibold text-ink">{openQuestions} open {openQuestions === 1 ? "question" : "questions"}</b></> : null}
+          </p>
+          <p className="flex items-center gap-2 text-[0.875rem] text-mute md:text-[0.9375rem]">
+            {next?.overdue ? <ClockIcon width={18} height={18} /> : <CalendarIcon width={18} height={18} />}
+            {next ? dateLine(next) : "No dates yet"}
+          </p>
+        </div>
+        {/* hover the card to fan out what is still open */}
+        {phone ? null : (
+          <div className="pointer-events-none relative shrink-0 lg:mr-5">
             <Folder
               items={papers.length ? papers : [{ title: "All set" }]}
               color={stage.folder}
               paperColor="#FBF8EE"
               theme="light"
-              size={0.9}
+              size={0.5}
               open={hover}
               openOn="hover"
               zoomOnClick={false}
@@ -94,28 +112,9 @@ export function FolderCard({ row }: { row: ProjectRow }) {
               intro={false}
               closeOnOutsideClick={false}
             />
-        </div>
-      </div>
-      <div className="mt-auto pt-2">
-        <Segments settled={r.settled} total={r.total} />
-      </div>
-      <p className="text-[1rem]">
-        {r.settled} of {r.total} settled
-        {openQuestions ? <> · <b className="font-semibold text-ink">{openQuestions} open {openQuestions === 1 ? "question" : "questions"}</b></> : null}
-      </p>
-      <p className="flex items-center gap-2 text-[0.9375rem] text-mute">
-        {next ? (
-          <>
-            {next.overdue ? <ClockIcon width={18} height={18} /> : <CalendarIcon width={18} height={18} />}
-            {dateLine(next)}
-          </>
-        ) : (
-          <>
-            <CalendarIcon width={18} height={18} />
-            No dates yet
-          </>
+          </div>
         )}
-      </p>
+      </div>
     </Link>
   );
 }
@@ -124,11 +123,11 @@ export function NewTile({ empty = false }: { empty?: boolean }) {
   return (
     <Link
       href="/new"
-      className={cn("grid place-items-center rounded-card border-2 border-dashed border-watermelon/60 bg-card/50 p-5 text-center text-[1.125rem] font-semibold text-mute transition-colors hover:border-watermelon hover:bg-card hover:text-ink", empty ? "min-h-[max(20rem,calc(100svh-20rem))]" : "min-h-[11rem]")}
+      className={cn("grid place-items-center rounded-card border-2 border-dashed border-watermelon/60 bg-card/50 px-5 py-3 text-center text-[1rem] md:text-[1.125rem] font-semibold text-mute transition-colors hover:border-watermelon hover:bg-card hover:text-ink", empty ? "min-h-[12rem] md:min-h-[20rem]" : "min-h-16")}
     >
       <span>
       <span className="flex items-center justify-center gap-2">
-        <span className="grid size-12 place-items-center rounded-full bg-watermelon"><PlusIcon width={24} height={24} /></span>
+        <span className="grid size-9 place-items-center rounded-full bg-watermelon md:size-11"><PlusIcon width={22} height={22} /></span>
         New quote or project
       </span>
       {empty ? <span className="mt-3 block max-w-md text-[1rem] font-normal">Paste what a client sent, or try the bakery demo, to see your first project folder here.</span> : null}

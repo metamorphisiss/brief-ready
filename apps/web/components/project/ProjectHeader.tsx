@@ -56,7 +56,7 @@ export function ProjectHeader({ project, readiness, aiChecked }: { project: Proj
             <Link href="/home" className="hover:underline">Home</Link>
           </nav>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2rem]">{project.name}</h1>
+            <h1 className="min-w-0 break-words font-display sm:truncate text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2rem]">{project.name}</h1>
             {project.sampleDay ? <DemoTag /> : null}
           </div>
           {project.sampleDay ? <p className="text-[0.9375rem] text-mute">Sample project, made-up client. Changes reset daily.</p> : null}

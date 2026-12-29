@@ -116,27 +116,31 @@ export function PasteBar({
         animated={false}
         className="shadow-[0_0.5rem_1.875rem_rgba(13,42,40,0.14)]"
       >
+        {/* phones, closed: one row, so this bar and the bottom menu leave room to read */}
         {!expanded ? (
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(true);
-              requestAnimationFrame(() => ref.current?.focus());
-            }}
-            aria-expanded={false}
-            className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left md:hidden"
-          >
-            <span className="truncate text-[0.9375rem] text-mute">Paste what your client sent…</span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-chip bg-ink px-3 py-1.5 text-[0.875rem] font-semibold text-on-dark">
-              Paste
-              <ArrowRightIcon width={15} height={15} />
-            </span>
-          </button>
-        ) : null}
-        {!expanded && helper ? (
-          <button type="button" onClick={() => setText(helper.text)} className="min-h-11 w-full border-t border-line px-4 text-left text-[0.9375rem] font-semibold underline decoration-ink/30 underline-offset-4 md:hidden">
-            {helper.label}
-          </button>
+          <div className="flex items-center md:hidden">
+            {helper ? (
+              <button type="button" onClick={() => setText(helper.text)} className="min-h-12 min-w-0 flex-1 truncate pl-4 text-left text-[0.9375rem] font-semibold underline decoration-ink/30 underline-offset-4">
+                {helper.label}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(true);
+                requestAnimationFrame(() => ref.current?.focus());
+              }}
+              aria-expanded={false}
+              aria-label="Paste what your client sent"
+              className={(helper ? "shrink-0" : "w-full") + " flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-left"}
+            >
+              {helper ? null : <span className="truncate text-[0.9375rem] text-mute">Paste what your client sent…</span>}
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-chip bg-ink px-3 py-1.5 text-[0.875rem] font-semibold text-on-dark">
+                Paste
+                <ArrowRightIcon width={15} height={15} />
+              </span>
+            </button>
+          </div>
         ) : null}
         <div className={(expanded ? "flex" : "hidden") + " flex-col gap-2 p-3 md:flex md:p-4 " + (dragging ? "bg-lavender/20" : "")}>
           <div className="flex flex-wrap items-center gap-2">

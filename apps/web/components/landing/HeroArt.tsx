@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion, useTransform, type MotionValue } from "motion/react";
+import { motion, useTransform, type MotionValue } from "motion/react";
 import type { CSSProperties } from "react";
+import { useCalm } from "@/lib/useMedia";
 
 const own: CSSProperties = { transformBox: "fill-box", transformOrigin: "center" };
 
@@ -21,7 +22,7 @@ function Twinkle({ x, y, s, fill, delay = 0 }: { x: number; y: number; s: number
  * Pieces draw in once, then idle (float, spin, twinkle). The three depth layers follow the pointer a little.
  */
 export function HeroArt({ px, py }: { px: MotionValue<number>; py: MotionValue<number> }) {
-  const calm = useReducedMotion();
+  const calm = useCalm();
   const backX = useTransform(px, [-1, 1], [-10, 10]);
   const backY = useTransform(py, [-1, 1], [-8, 8]);
   const midX = useTransform(px, [-1, 1], [-18, 18]);

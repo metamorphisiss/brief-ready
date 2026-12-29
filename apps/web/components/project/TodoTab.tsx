@@ -67,7 +67,7 @@ export function TodoTab({ project, analysis }: { project: Project; analysis: Ana
         {phases.map((p, i) => (
           <li key={p.id} aria-current={p.id === current ? "step" : undefined} className={cn("rounded-card p-4", p.id === current ? "bg-watermelon" : "panel-cream")}>
             <p className="font-mono text-[0.875rem]">0{i + 1}</p>
-            <p className="font-display text-[1.5rem] font-extrabold tracking-tight">{p.title}</p>
+            <p className="font-display text-[clamp(1.0625rem,5.5vw,1.5rem)] font-extrabold tracking-tight">{p.title}</p>
             <p className="text-[0.875rem] font-semibold">{p.done} of {p.list.length} done</p>
             <span className="mt-2 block h-2 overflow-hidden rounded-full bg-ink/15">
               <span className="block h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${p.list.length ? (p.done / p.list.length) * 100 : 0}%` }} />

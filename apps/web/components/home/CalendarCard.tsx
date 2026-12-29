@@ -28,7 +28,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
   for (const e of events) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   return (
-    <section aria-label="Calendar" className="panel-cream rounded-card border border-line p-5">
+    <section aria-label="Calendar" className="panel-cream rounded-card border border-line px-4 py-3 md:p-5">
       <div className="flex items-center justify-between">
         <h2 className="mono-label">{view.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
         <div className="flex gap-1">
@@ -40,10 +40,10 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
           </button>
         </div>
       </div>
-      <div className="mt-2 grid grid-cols-7 text-center font-mono text-[0.875rem] text-mute">
+      <div className="grid grid-cols-7 text-center md:mt-1 font-mono text-[0.875rem] text-mute">
         {DAYS.map((d, i) => <span key={i} className="py-1">{d}</span>)}
       </div>
-      <div className="grid grid-cols-7 gap-y-1 text-center">
+      <div className="grid grid-cols-7 text-center md:gap-y-0.5">
         {cells.map((d, i) => {
           if (!d) return <span key={i} />;
           const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -57,7 +57,7 @@ export function CalendarCard({ events, today, selected, onSelect }: { events: Ag
               aria-pressed={selected === iso}
               aria-label={`${d} ${view.toLocaleDateString("en-IN", { month: "long" })}${ev.length ? ", " + ev.map((e) => e.label).join(", ") : ""}. Add a reminder`}
               title={ev.map((e) => e.label).join(", ") || "Add a reminder"}
-              className={cn("mx-auto flex size-10 flex-col items-center justify-center rounded-btn text-[1rem] transition-colors hover:bg-ink/10", isToday && "bg-lavender font-semibold", ev.length > 0 && !isToday && "bg-white/50", selected === iso && "ring-2 ring-ink")}
+              className={cn("mx-auto flex h-9 w-10 flex-col items-center justify-center rounded-btn text-[1rem] transition-colors hover:bg-ink/10", isToday && "bg-lavender font-semibold", ev.length > 0 && !isToday && "bg-white/50", selected === iso && "ring-2 ring-ink")}
             >
               {d}
               <span className="flex h-1.5 gap-0.5">

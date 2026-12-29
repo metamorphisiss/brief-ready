@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type TabItem = { id: string; label: string; icon?: ReactNode };
@@ -25,6 +25,17 @@ export function Tabs({
 }) {
   const uid = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const list = useRef<HTMLDivElement>(null);
+
+  // On a narrow screen the row scrolls sideways: keep the active tab in view (moves the row only, never the page).
+  useEffect(() => {
+    const row = list.current;
+    const tab = refs.current[value];
+    if (!row || !tab) return;
+    const r = row.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
+    row.scrollLeft += t.left + t.width / 2 - (r.left + r.width / 2);
+  }, [value]);
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     const i = items.findIndex((t) => t.id === value);
@@ -42,6 +53,7 @@ export function Tabs({
   return (
     <div className={className}>
       <div
+        ref={list}
         role="tablist"
         onKeyDown={onKey}
         className={cn("flex overflow-x-auto [scrollbar-width:none]", variant === "pill" ? "gap-2 pb-1" : "gap-1 border-b border-line")}
